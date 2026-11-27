@@ -1,6 +1,6 @@
 import { DiscoveryPodcast } from '../../models';
 import { FormattedDiscoveryPodcast } from './Discover.types';
-import { formatEpisodeCount, isSubscribed, truncateText } from '../../utils';
+import { formatEpisodeCount, truncateText } from '../../utils';
 
 export interface PodcastsByGenre {
   genre: string;

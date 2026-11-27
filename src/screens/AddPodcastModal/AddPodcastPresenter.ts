@@ -1,4 +1,4 @@
-import { formatEpisodeCount, formatRelativeDate } from '../../utils';
+import { formatRelativeDate } from '../../utils';
 import { Podcast } from '../../models';
 import { URLValidationResult, PodcastPreviewData } from './AddPodcast.types';
 

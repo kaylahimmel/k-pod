@@ -1,11 +1,6 @@
 import { FormattedHistoryItem, ListeningHistory } from '../../models';
 
-import {
-  formatCompletionPercentage,
-  formatHistoryItemForList,
-  formatRelativeDate,
-  truncateText,
-} from '../../utils';
+import { formatHistoryItemForList } from '../../utils';
 
 /**
  * Formats and sorts all history items for display (most recent first)
