@@ -7,7 +7,6 @@ import {
   formatDuration,
   formatEpisodeCount,
   formatPublishDate,
-  isSubscribed,
   stripHtml,
   truncateText,
 } from '../../utils';

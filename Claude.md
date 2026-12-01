@@ -49,6 +49,7 @@ K-Pod is a podcast player app built with React Native and Expo. It allows users 
     ```bash
     grep -rnE "fontSize: ([0-9]|1[0-5])\b" src --include="*.ts" --include="*.tsx" | grep -v tests
     ```
+
   - **How the Dark Mode switch works:** `settings.themePreference` is `'system'` (default), `'light'` or `'dark'`. The Settings switch shows the current look and saves `'dark'` or `'light'` (never `'system'`), so the app stops following the phone until **Reset All Settings** puts it back to `'system'`. `useAppearancePreference()` (mounted once in `App.tsx`) passes the choice to `Appearance.setColorScheme()`, with `'unspecified'` for `'system'`, which overrides native pieces too (Alerts, keyboard, status bar). `useIsDarkMode()` reads the saved preference directly rather than trusting `useColorScheme()` alone, because the OS reports an override back asynchronously. On Android this relies on `uiMode` in the activity's `configChanges` (Expo's template has it), otherwise switching would restart the app
   - Light mode's brand blue is `#0062CC`, darkened from Apple's `#007AFF` (3.6:1 as text, 4.0:1 under white text) to pass AA. The dark palette starts from Apple's dark system colors, with `textSecondary` lightened to `#C7C7CC` (Apple's `#98989D` read as dim), green `#28A745`, and the progress track and switch off track adjusted for contrast. The splash screen's dark variant (`app.json`) follows the phone's setting only, since it shows before any JavaScript runs
   - Hex colors only appear outside `src/` where `Colors.ts` can't be imported: `app.json` (icon and splash backgrounds) and `plugins/withAndroidAccentColor.js`. That plugin's accent stays the light `#0062CC` in dark mode too
@@ -75,6 +76,7 @@ Before making any changes, run the existing test suite and note which tests pass
 When updating dependencies or adding yarn resolutions, verify the exact syntax works with the project's yarn version (v1 classic) and run tests immediately after to catch breakage.
 
 - `tsconfig.json` lists `"types": ["jest", "node"]` explicitly. TypeScript 6+ (the project's version since SDK 57) no longer auto-includes every `node_modules/@types` package, so without it every test file reports "Cannot use namespace 'jest' as a value". Add any new ambient `@types/*` package to that list.
+- Node 24 is pinned in `.nvmrc` (run `nvm use` in the repo root), and the audit workflow reads the same file through `node-version-file`. After switching Node versions, rewrite `ios/.xcode.env.local` with `echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local`, or the Hermes build scripts can't find Node
 
 ## Communication Style
 
@@ -214,6 +216,7 @@ RootNavigator
     ```bash
     grep -rn "from '\.\./[A-Za-z]*Screen/" src/screens src/components --include="*.ts" --include="*.tsx" | grep -v tests
     ```
+
   - `formatDuration` guards with `!Number.isFinite(seconds)`. Three different guards used to exist and two let `Infinity` through, rendering `Infinity:NaN:NaN` for a feed with an unknown duration
   - `formatRelativeDate(date, style)` takes an explicit style because two genuinely different ladders are in use: `'compact'` (Listening History) stops at "N days ago" then shows "Mar 4"; `'detailed'` (Library) adds weeks and months then a full date. The style is never defaulted, so merging them can't silently change what a screen displays
   - `RSSService.createPodcastFromDiscovery()` owns fetch-feed-then-merge-discovery-metadata. It was inline in three ViewModels and had already drifted — only one surfaced the underlying error. Callers keep their own toast/alert handling

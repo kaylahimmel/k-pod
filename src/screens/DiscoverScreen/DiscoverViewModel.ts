@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 import { usePodcastStore, useToast } from '../../hooks';
 import { DiscoveryService, RSSService } from '../../services';
-import { DiscoveryPodcast, Podcast } from '../../models';
+import { DiscoveryPodcast } from '../../models';
 import {
   formatDiscoveryPodcasts,
   groupPodcastsByGenre,
