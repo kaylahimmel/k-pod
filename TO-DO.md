@@ -659,6 +659,7 @@ Secrets posture verified clean: `.env` holds only client-side Firebase config, i
 ### 13.1 High Priority
 
 - [x] Fix `usePlaybackController` multi-mount callback clobbering: the hook registers progress/end/error callbacks on the AudioPlayerService singleton (last writer wins) and its unmount cleanup nulls them, but it's mounted in 5 places (MiniPlayer, FullPlayerViewModel, QueueScreen, PodcastDetailScreen, PodcastPreviewScreen). Closing the FullPlayer modal kills progress updates, position saving, auto-advance, and history tracking until something re-registers. Fix: register callbacks exactly once at the app root (as Claude.md already prescribes); screens consume only actions/state
+- [x] Upgrade `fast-xml-parser` to >=5.12.0: 5.9.3 has GHSA-8r6m-32jq-jx6q (repeated DOCTYPE declarations reset entity expansion limits) and it parses untrusted RSS feeds at runtime
 - [x] Persist settings: `settingsStore` lacks the `persist` middleware that queue/podcast stores have — all settings reset on every app restart (`StorageService.saveSettings/loadSettings` are dead code, only referenced by mocks)
 - [x] Upgrade `fast-xml-parser` to >=5.5.6 (resolved to 5.9.3): 5.3.7 has GHSA-8gc5-j5rx-235r (DoS via entity expansion, CVSS 7.5) and it parses untrusted RSS feeds at runtime
 
