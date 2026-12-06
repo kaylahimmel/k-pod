@@ -57,7 +57,8 @@ describe('EpisodeDetailPresenter', () => {
 
       const formatted = formatEpisodeDetail(mockEpisode, mockPodcast);
 
-      expect(formatted.description).toBe('Rock & roll — it\'s "great"…');
+      // Curly quotes stay curly, as they appear on the podcast's own site
+      expect(formatted.description).toBe('Rock & roll — it’s “great”…');
     });
 
     it('should strip HTML from description', () => {

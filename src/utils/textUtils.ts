@@ -1,3 +1,4 @@
+import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import { RichTextBlock, TextSegment } from '../models';
 
 /**
@@ -28,29 +29,23 @@ function stripTags(html: string): string {
 }
 
 /**
- * Decodes the HTML entities that show up in podcast feeds.
- * Order matters: &amp; is decoded LAST so &amp;lt; becomes &lt; rather than <.
+ * Decodes every HTML entity the way a browser would: named (&eacute; &ocirc;
+ * &rsquo;), decimal (&#233;) and hex (&#xE9;), in a single left-to-right pass.
+ *
+ * Uses the `entities` package (the decoder behind htmlparser2 and cheerio)
+ * instead of a hand-written list. The old list knew about a dozen names and
+ * deleted every numeric code, so "caf&#233;" became "caf" and "C&ocirc;te"
+ * stayed as raw text. One pass also means &amp;lt; becomes &lt;, never <.
+ *
+ * &nbsp; now decodes to a real non-breaking space (U+00A0); the callers'
+ * whitespace collapse (/\s+/) turns it into an ordinary space.
  */
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&rsquo;/g, "'") // Right single quote
-    .replace(/&lsquo;/g, "'") // Left single quote
-    .replace(/&rdquo;/g, '"') // Right double quote
-    .replace(/&ldquo;/g, '"') // Left double quote
-    .replace(/&mdash;/g, '—') // Em dash
-    .replace(/&ndash;/g, '–') // En dash
-    .replace(/&hellip;/g, '…') // Ellipsis
-    .replace(/&#\d+;/g, '') // Remove remaining numeric entities
-    .replace(/&amp;/g, '&');
+  return decodeHTML(text);
 }
 
 /**
- * Strips HTML tags and decodes common HTML entities
+ * Strips HTML tags and decodes HTML entities
  * @param html - HTML string to clean
  * @returns Plain text string
  */
@@ -227,7 +222,9 @@ export function parseLinkedText(html: string): TextSegment[] {
 
     pushTextWithBareUrls(segments, html.slice(lastIndex, match.index));
 
-    const url = normalizeHref(decodeEntities(rawHref));
+    // Attribute mode: a bare "&copy" inside a query string such as
+    // "?a=1&copy=2" is a parameter name, not ©, so it is left alone
+    const url = normalizeHref(decodeHTMLAttribute(rawHref));
     const label = cleanInline(rawLabel);
 
     if (label && isAllowedUrl(url)) {
