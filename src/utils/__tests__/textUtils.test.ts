@@ -140,6 +140,46 @@ describe('stripHtml', () => {
     // &amp;amp; represents a literal &amp;
     expect(stripHtml('&amp;amp;')).toBe('&amp;');
   });
+
+  describe('accented letters and other entities', () => {
+    it('should keep accented letters written as decimal codes', () => {
+      // Regression: numeric codes used to be deleted, so café became "caf"
+      expect(stripHtml('Caf&#233; Society')).toBe('Café Society');
+    });
+
+    it('should keep accented letters written as hex codes', () => {
+      expect(stripHtml('Caf&#xE9; and caf&#xe9;')).toBe('Café and café');
+    });
+
+    it('should decode named accented letters', () => {
+      // Regression: names outside the old hand-written list stayed as raw text
+      expect(
+        stripHtml('C&ocirc;te d&rsquo;Ivoire, na&iuml;ve, &Eacute;mile'),
+      ).toBe('Côte d’Ivoire, naïve, Émile');
+    });
+
+    it('should decode curly quotes to curly characters', () => {
+      expect(stripHtml('&ldquo;It&rsquo;s here&rdquo;')).toBe('“It’s here”');
+      expect(stripHtml('&#8220;It&#8217;s here&#8221;')).toBe('“It’s here”');
+    });
+
+    it('should decode symbols and emoji written as codes', () => {
+      expect(stripHtml('&copy; 2026 &middot; 50&#37; off &#x1F3A7;')).toBe(
+        '© 2026 · 50% off 🎧',
+      );
+    });
+
+    it('should leave unknown entities as written', () => {
+      expect(stripHtml('Tom &bogus; Jerry')).toBe('Tom &bogus; Jerry');
+    });
+
+    it('should not turn a decoded &lt;script&gt; back into a tag', () => {
+      // Tags are stripped before decoding, so escaped markup stays visible text
+      expect(stripHtml('&lt;script&gt;alert(1)&lt;/script&gt;')).toBe(
+        '<script>alert(1)</script>',
+      );
+    });
+  });
 });
 
 describe('parseLinkedText', () => {
@@ -216,6 +256,27 @@ describe('parseLinkedText', () => {
       ),
     ).toEqual([
       { type: 'link', content: 'Rock & roll', url: 'https://example.com/a&b' },
+    ]);
+  });
+
+  it('should keep accented letters in link labels', () => {
+    expect(
+      parseLinkedText('<a href="https://example.com">Caf&#233; Society</a>'),
+    ).toEqual([
+      { type: 'link', content: 'Café Society', url: 'https://example.com' },
+    ]);
+  });
+
+  it('should not decode query parameter names that look like entities in hrefs', () => {
+    // "&copy=2" is a parameter named copy, not the © sign
+    expect(
+      parseLinkedText('<a href="https://example.com/?a=1&copy=2">Shop</a>'),
+    ).toEqual([
+      {
+        type: 'link',
+        content: 'Shop',
+        url: 'https://example.com/?a=1&copy=2',
+      },
     ]);
   });
 
