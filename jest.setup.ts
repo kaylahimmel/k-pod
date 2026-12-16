@@ -11,12 +11,20 @@ jest.mock('@expo/vector-icons', () => {
   };
 });
 
-// Mock react-native-reanimated
-jest.mock('react-native-reanimated', () => {
-  const Reanimated = require('react-native-reanimated/mock');
-  Reanimated.default.call = () => {};
-  return Reanimated;
-});
+// Reanimated's official Jest setup (paired with its resolver in jest.config.js).
+// The old `react-native-reanimated/mock` stopped working in Reanimated 4.7
+// because it now loads react-native-worklets' native module.
+require('react-native-reanimated').setUpTests();
+
+// Gesture Handler 3 hands its gestures to Reanimated's UI-thread runtime on
+// startup. Reanimated's Jest resolver (jest.config.js) swaps in the web build
+// of Worklets, which has no UI runtime and throws when asked for one, so use
+// Gesture Handler's own web no-op for that hand-off. There's no UI thread in
+// Jest anyway.
+jest.mock(
+  './node_modules/react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings',
+  () => ({ installUIRuntimeBindings: () => {} }),
+);
 
 // Mock react-native-draggable-flatlist
 jest.mock('react-native-draggable-flatlist', () => {

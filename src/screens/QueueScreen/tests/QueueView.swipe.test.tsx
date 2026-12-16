@@ -7,7 +7,7 @@ import { createMockEpisode, createMockQueueItem } from '../../../__mocks__';
 // Each Swipeable instance remembers whether it was swiped open, so counting
 // mounts shows whether a card starts fresh or inherits that state
 const mockSwipeableMount = jest.fn();
-jest.mock('react-native-gesture-handler/Swipeable', () => {
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { useEffect } = jest.requireActual('react');
   const MockSwipeable = ({ children }: { children: React.ReactNode }) => {
     useEffect(() => {
