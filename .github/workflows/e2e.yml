@@ -61,16 +61,19 @@ jobs:
         env:
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        # Lists every missing one at once, so a single run shows them all
         run: |
+          missing=0
           for name in E2E_TEST_EMAIL E2E_TEST_PASSWORD EXPO_PUBLIC_FIREBASE_API_KEY \
             EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN EXPO_PUBLIC_FIREBASE_PROJECT_ID \
             EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID \
             EXPO_PUBLIC_FIREBASE_APP_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::repository secret ${name} is not set"
-              exit 1
+              missing=1
             fi
           done
+          exit "${missing}"
 
       # ios/ is generated and gitignored, so every run makes it fresh.
       # prebuild also runs `pod install`.
