@@ -38,9 +38,16 @@ export const SearchBar = ({
         onSubmitEditing={onSubmit}
         autoCapitalize='none'
         autoCorrect={false}
+        accessibilityLabel={
+          isUsedInLibrary ? 'Search library' : 'Search podcasts'
+        }
       />
       {value.length > 0 && (
-        <TouchableOpacity onPress={() => onChangeText('')}>
+        <TouchableOpacity
+          onPress={() => onChangeText('')}
+          accessibilityRole='button'
+          accessibilityLabel='Clear search'
+        >
           <Ionicons
             name='close-circle'
             size={18}

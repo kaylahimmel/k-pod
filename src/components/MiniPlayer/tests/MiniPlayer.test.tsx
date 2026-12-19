@@ -360,4 +360,26 @@ describe('MiniPlayer', () => {
       expect(titleElement.props.numberOfLines).toBe(1);
     });
   });
+
+  // VoiceOver reads these names aloud, and the Maestro end-to-end flows
+  // find buttons by them, so an icon-only button needs one
+  describe('accessibility', () => {
+    const renderPlaying = (isPlaying: boolean) => {
+      act(() => {
+        playerStore.getState().setCurrentEpisode(mockEpisode);
+        playerStore.getState().setCurrentPodcast(mockPodcast);
+        playerStore.getState().setIsPlaying(isPlaying);
+        queueStore.getState().setQueue([mockQueueItem]);
+      });
+      return render(<MiniPlayer />);
+    };
+
+    it('names the button Play while paused', () => {
+      expect(renderPlaying(false).getByLabelText('Play')).toBeTruthy();
+    });
+
+    it('names the button Pause while playing', () => {
+      expect(renderPlaying(true).getByLabelText('Pause')).toBeTruthy();
+    });
+  });
 });

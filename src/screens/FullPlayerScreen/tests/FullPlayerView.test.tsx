@@ -431,4 +431,10 @@ describe('FullPlayerView', () => {
       expect(queryByText('See less')).toBeNull();
     });
   });
+
+  it('names the progress slider so VoiceOver can read it', async () => {
+    const { getByLabelText } = await renderView();
+
+    expect(getByLabelText('Playback position')).toBeTruthy();
+  });
 });

@@ -106,4 +106,45 @@ describe('CardEpisode', () => {
 
     expect(toJSON()).toBeTruthy();
   });
+
+  // VoiceOver reads these names aloud, and the Maestro end-to-end flows
+  // find buttons by them, so an icon-only button needs one
+  describe('accessibility', () => {
+    const renderCard = (isInQueue = false) =>
+      render(
+        <CardEpisode
+          episode={mockEpisode}
+          podcast={mockPodcast}
+          onPress={mockOnPress}
+          onPlay={mockOnPlay}
+          onAddToQueue={mockOnAddToQueue}
+          isInQueue={isInQueue}
+        />,
+      );
+
+    it('names the play button after the episode', () => {
+      const { getByLabelText } = renderCard();
+      fireEvent.press(getByLabelText(`Play ${mockEpisode.displayTitle}`));
+      expect(mockOnPlay).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the add to queue button after the episode', () => {
+      const { getByLabelText } = renderCard();
+      fireEvent.press(
+        getByLabelText(`Add ${mockEpisode.displayTitle} to the queue`),
+      );
+      expect(mockOnAddToQueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the episode is already queued', () => {
+      const { getByLabelText } = renderCard(true);
+      expect(
+        getByLabelText(`${mockEpisode.displayTitle} is in the queue`),
+      ).toBeDisabled();
+    });
+
+    it('gives the card a test ID for list taps in the end-to-end flows', () => {
+      expect(renderCard().getByTestId('episode-card')).toBeTruthy();
+    });
+  });
 });

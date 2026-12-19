@@ -114,6 +114,7 @@ export const FullPlayerView = ({
             minimumTrackTintColor={colors.primary}
             maximumTrackTintColor={colors.progressTrack}
             thumbTintColor={colors.primary}
+            accessibilityLabel='Playback position'
           />
           <View style={styles.timeContainer}>
             <Text style={styles.timeText}>

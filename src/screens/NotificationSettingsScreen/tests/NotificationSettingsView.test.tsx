@@ -47,26 +47,26 @@ describe('NotificationSettingsView', () => {
   });
 
   it('should display the master toggle', async () => {
-    const { getByText } = await renderView();
+    const { getByLabelText } = await renderView();
 
-    expect(getByText('New episode alerts')).toBeTruthy();
+    expect(getByLabelText('New episode alerts')).toBeTruthy();
   });
 
   it('should hide per-podcast toggles while alerts are off', async () => {
     subscribe();
 
-    const { queryByText } = await renderView();
+    const { queryByLabelText } = await renderView();
 
-    expect(queryByText('Podcast One')).toBeNull();
+    expect(queryByLabelText('Podcast One')).toBeNull();
   });
 
   it('should show a toggle per podcast while alerts are on', async () => {
     subscribe();
     enableNotifications(['p2']);
 
-    const { findByText, getAllByTestId } = await renderView();
+    const { getAllByTestId, findByLabelText } = await renderView();
 
-    expect(await findByText('Podcast One')).toBeTruthy();
+    expect(await findByLabelText('Podcast One')).toBeTruthy();
     const switches = getAllByTestId('setting-toggle-switch');
     expect(switches[1].props.value).toBe(true);
     expect(switches[2].props.value).toBe(false);
@@ -114,11 +114,11 @@ describe('NotificationSettingsView', () => {
     subscribe();
     enableNotifications();
 
-    const { findByText, getByTestId, queryByText } = await renderView();
+    const { findByText, getByTestId, queryByLabelText } = await renderView();
 
     expect(await findByText('Open Device Settings')).toBeTruthy();
     expect(getByTestId('setting-toggle-switch').props.value).toBe(false);
-    expect(queryByText('Podcast One')).toBeNull();
+    expect(queryByLabelText('Podcast One')).toBeNull();
   });
 
   describe('queue safety', () => {

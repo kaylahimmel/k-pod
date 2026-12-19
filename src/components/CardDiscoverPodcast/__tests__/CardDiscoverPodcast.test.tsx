@@ -90,4 +90,33 @@ describe('DiscoveryPodcastCard', () => {
     expect(getByText('Comedy')).toBeTruthy();
     expect(getByText('50 episodes')).toBeTruthy();
   });
+
+  // VoiceOver reads these names aloud, and the Maestro end-to-end flows
+  // find buttons by them, so an icon-only button needs one
+  describe('accessibility', () => {
+    const renderCard = (isSubscribed: boolean) =>
+      render(
+        <DiscoveryPodcastCard
+          podcast={mockPodcast}
+          isSubscribed={isSubscribed}
+          onPress={mockOnPress}
+          onSubscribe={mockOnSubscribe}
+        />,
+      );
+
+    it('names the subscribe button after the podcast', () => {
+      const { getByLabelText } = renderCard(false);
+      fireEvent.press(
+        getByLabelText(`Subscribe to ${mockPodcast.displayTitle}`),
+      );
+      expect(mockOnSubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the podcast is subscribed once it is', () => {
+      const { getByLabelText } = renderCard(true);
+      expect(
+        getByLabelText(`Subscribed to ${mockPodcast.displayTitle}`),
+      ).toBeDisabled();
+    });
+  });
 });
