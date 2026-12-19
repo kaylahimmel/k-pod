@@ -1,0 +1,40 @@
+# Opens every Settings page and comes back with the named back button, then
+# flips the Dark Mode switch, which VoiceOver finds by its label.
+#
+# A row's name is its text plus its chevron icon (the icon is a font glyph,
+# which iOS adds to the label), so the rows are matched with ".*".
+appId: com.anonymous.kpod
+tags:
+  - accessibility
+---
+- runFlow: subflows/sign-in.yaml
+- tapOn: 'Settings, tab.*'
+
+- tapOn: 'Listening History.*'
+- tapOn: 'Go back'
+
+- tapOn: 'Notifications.*'
+- assertVisible: 'New episode alerts'
+- tapOn: 'Go back'
+
+- tapOn: 'Player Controls.*'
+- assertVisible: 'Auto-Play Next Episode'
+- tapOn: 'Go back'
+
+- tapOn: 'Legal.*'
+- assertVisible: 'Privacy Policy.*'
+- tapOn: 'Go back'
+
+- tapOn: 'App Information.*'
+- tapOn: 'Go back'
+
+- tapOn: 'Change Password.*'
+- assertVisible: 'Current password'
+- assertVisible: 'New password'
+- assertVisible: 'Confirm new password'
+- tapOn: 'Go back'
+
+# Twice, so the simulator ends in the theme it started in
+- tapOn: 'Dark Mode'
+- tapOn: 'Dark Mode'
+- assertVisible: 'Dark Mode'

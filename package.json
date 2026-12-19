@@ -10,7 +10,8 @@
     "test": "jest --coverage",
     "test:watch": "jest --watch",
     "lint": "npx expo lint",
-    "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"
+    "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src",
+    "e2e": "maestro test .maestro"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

@@ -1,0 +1,149 @@
+name: E2E
+
+# End-to-end tests of the real iOS app: Maestro opens a Release build in an
+# iPhone simulator and taps through it (the flows are in .maestro/). It finds
+# every button and field by the name VoiceOver reads, so a control without an
+# accessibilityLabel fails the run, the same way axe fails a web page.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ios:
+    name: e2e (iOS)
+    # Pull requests from forks can't read the secrets below, so they'd only
+    # fail at the sign-in screen
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Xcode 27 on macOS 27, on Apple Silicon. Standard macOS runners are free
+    # for public repositories.
+    runs-on: xcode-27
+    # A cold build (pods, then the native app) takes most of this
+    timeout-minutes: 60
+    env:
+      # Must match ios.bundleIdentifier in app.json and appId in every flow
+      APP_ID: com.anonymous.kpod
+      # Pinned like the actions, so a new Maestro release can't change a run
+      MAESTRO_VERSION: 2.14.0
+      # EXPO_PUBLIC_* values are copied into the JavaScript bundle when Xcode
+      # builds it, so they must be set for the build step
+      EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+      EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+      EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+      EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+      EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Check the secrets are set
+        env:
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          for name in E2E_TEST_EMAIL E2E_TEST_PASSWORD EXPO_PUBLIC_FIREBASE_API_KEY \
+            EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN EXPO_PUBLIC_FIREBASE_PROJECT_ID \
+            EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID \
+            EXPO_PUBLIC_FIREBASE_APP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::repository secret ${name} is not set"
+              exit 1
+            fi
+          done
+
+      # ios/ is generated and gitignored, so every run makes it fresh.
+      # prebuild also runs `pod install`.
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      # Release bundles the JavaScript into the app, so no Metro server is
+      # needed: it's the app users get, without code signing.
+      - name: Build the app for the simulator
+        run: |
+          workspace="$(ls -d ios/*.xcworkspace | head -1)"
+          scheme="$(basename "${workspace}" .xcworkspace)"
+          mkdir -p build
+          # The full log is thousands of lines, so it's printed only on failure
+          xcodebuild build \
+            -workspace "${workspace}" \
+            -scheme "${scheme}" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            > build/xcodebuild.log 2>&1 || {
+              grep -E 'error:' build/xcodebuild.log | head -30
+              echo "::error::xcodebuild failed. Its last lines:"
+              tail -80 build/xcodebuild.log
+              exit 1
+            }
+          tail -3 build/xcodebuild.log
+          app="$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)"
+          echo "APP_PATH=${app}" >> "${GITHUB_ENV}"
+
+      # The newest iPhone the image has, so the run follows image updates
+      - name: Start a simulator and install the app
+        run: |
+          udid="$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const phones = Object.entries(devices)
+              .filter(([runtime]) => runtime.includes("iOS"))
+              .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+              .flatMap(([, list]) => list.filter((d) => d.name.startsWith("iPhone")));
+            if (!phones.length) process.exit(1);
+            console.log(phones[phones.length - 1].udid);
+          ')"
+          xcrun simctl boot "${udid}"
+          xcrun simctl bootstatus "${udid}" -b
+          xcrun simctl install "${udid}" "${APP_PATH}"
+          echo "SIMULATOR_UDID=${udid}" >> "${GITHUB_ENV}"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "${HOME}/.maestro/bin" >> "${GITHUB_PATH}"
+
+      - name: Run the Maestro flows
+        env:
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          maestro --device "${SIMULATOR_UDID}" test .maestro \
+            -e E2E_TEST_EMAIL="${E2E_TEST_EMAIL}" \
+            -e E2E_TEST_PASSWORD="${E2E_TEST_PASSWORD}" \
+            --format junit --output maestro-results/report.xml \
+            --test-output-dir maestro-results/output
+
+      # Only the screenshots: Maestro's logs list the text each step typed,
+      # which includes the test user's password, and artifacts of a public
+      # repository can be downloaded by anyone signed in to GitHub
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: maestro-screenshots
+          path: maestro-results/output/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

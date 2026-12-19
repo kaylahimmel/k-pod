@@ -282,6 +282,18 @@ RootNavigator
 - Look for existing mocks in local test files that can be reused, and move them to the `jest.setup.ts` if so
 - Point out to user any linting or test failures and how to mediate them in the future
 
+### End-to-End (Maestro) and Accessibility
+
+- `.maestro/` holds Maestro flows that drive the real app in an iOS simulator. `.github/workflows/e2e.yml` runs them on every pull request and push to `main`, on a GitHub `xcode-27` macOS runner (free because the repo is public). It builds a **Release** simulator app (the JavaScript is bundled inside, so no Metro), boots the newest iPhone simulator, and runs `maestro test .maestro`
+- **Every tap finds its target by its VoiceOver name** (`accessibilityLabel`), so an icon-only button without one fails the run. That's the accessibility check: give every new `TouchableOpacity`/`Pressable` that has no visible text an `accessibilityLabel` and `accessibilityRole='button'`, and add a `getByLabelText` unit test for it. Use `testID` only for list items whose text changes (`episode-card`)
+- **iOS hides a touchable's children from VoiceOver and Maestro.** A `TouchableOpacity` is one accessibility element, named by joining its children's text with ", ". Buttons nested inside it (the episode card's play and add-to-queue, the mini player's play/pause, the queue card's play and drag handle, the Discover card's subscribe) can't be focused or tapped by name on iOS. Their labels still help Android's TalkBack. The flows reach those actions on the detail screens and the full player instead
+- **Ionicons add a character to a button's name.** The icon is a font glyph inside a `<Text>`, so a button with an icon and text is named like "<glyph>, Subscribe". Flows match such names with regexes (`'.*Subscribe'`, `'Listening History.*'`). React Navigation names tabs "Library, tab, 1 of 4", so flows tap `'Library, tab.*'`
+- `SettingToggleRow` hides its visible text from accessibility because the `Switch` carries the same label; query toggles with `getByLabelText`, not `getByText`
+- CI secrets: `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` (a Firebase test user used only by CI) and the six `EXPO_PUBLIC_FIREBASE_*` values (read at bundle time). Forks don't get secrets, so the job skips their pull requests. On failure only Maestro's screenshots are uploaded, because its logs contain the typed password
+- `discover-and-play.yaml` is tagged `network` (it searches Apple's podcast directory and loads a real feed); skip it offline with `--exclude-tags network`
+- `appId` in each flow and `APP_ID` in the workflow are `com.anonymous.kpod`; change all of them with the bundle ID
+- Run locally: `brew install maestro` (needs Java 17+), `npx expo run:ios --configuration Release`, then `yarn e2e -e E2E_TEST_EMAIL=you@example.com -e E2E_TEST_PASSWORD=...`. `maestro studio` opens a browser view of the screen's elements and their names, which is the quickest way to write a new step
+
 ### Test Mocks
 
 - Mock factory functions live in `src/__mocks__/` (e.g., `mockLibrary.ts`, `mockUser.ts`)

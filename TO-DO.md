@@ -528,6 +528,10 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 - [ ] Add dark mode and ensure the app observes the user's preferences in the device settings — **separate PR**, about 100 files
 - [ ] Ensure responsive design for different screen sizes — **separate PR**, needs manual clipping checks
 - [ ] Add device testing to automate the manual checks (wants to learn Playwright; check first, since Playwright drives web browsers, not native React Native apps)
+  - [x] Maestro end-to-end flows on an iOS simulator in CI (`.maestro/`, `.github/workflows/e2e.yml`), finding every control by its VoiceOver name
+  - [ ] Apple's accessibility audit (`performAccessibilityAudit()` in an XCUITest target added by a config plugin) for contrast, Dynamic Type and clipped text
+  - [ ] Let VoiceOver reach the buttons nested inside cards (episode play/add, mini player play/pause, queue play/drag, Discover subscribe), e.g. with `accessibilityActions` on the card, and add a swipe-free way to remove a queue item
+  - [ ] Hide decorative Ionicons from accessibility so button names don't start with a glyph
 - [x] Remove the FullPlayer "Add to Queue" button
 - [x] After a restart, the queue shows "Now Playing" while the mini player says "No episode playing" — the mini player now restores the queue's current episode, paused
 - [x] Stop the audio when the playing episode is swiped away or the queue is cleared

@@ -1,0 +1,64 @@
+# Finds a podcast on Discover, subscribes, plays an episode and uses the full
+# player's controls by their VoiceOver names. Needs the internet (Apple's
+# podcast search and the show's RSS feed), so it's tagged `network`: skip it
+# with `--exclude-tags network` when offline.
+appId: com.anonymous.kpod
+tags:
+  - accessibility
+  - network
+---
+- runFlow: subflows/sign-in.yaml
+
+- tapOn: 'Discover, tab.*'
+- tapOn: 'Search podcasts'
+- inputText: 'Radiolab'
+- pressKey: Enter
+# A result card's name is its text joined with commas: "Radiolab, WNYC
+# Studios, ...". The comma keeps this from matching the search field itself.
+- extendedWaitUntil:
+    visible: 'Radiolab, .*'
+    timeout: 30000
+- tapOn:
+    text: 'Radiolab, .*'
+    index: 0
+
+# The button's name starts with its icon's glyph, hence the leading ".*"
+- extendedWaitUntil:
+    visible: '.*Subscribe'
+    timeout: 30000
+- tapOn: '.*Subscribe'
+- extendedWaitUntil:
+    visible: '.*Subscribed'
+    timeout: 30000
+
+# Episode titles change every week, so the first card is found by its test ID
+- scrollUntilVisible:
+    element:
+      id: 'episode-card'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: 'episode-card'
+    index: 0
+- extendedWaitUntil:
+    visible: '(.*, )?Play'
+    timeout: 15000
+- tapOn: '(.*, )?Play'
+
+# The mini player opens the full player
+- extendedWaitUntil:
+    visible:
+      id: 'mini-player'
+    timeout: 30000
+- tapOn:
+    id: 'mini-player'
+- extendedWaitUntil:
+    visible: 'Pause'
+    timeout: 30000
+- assertVisible: 'Playback position'
+- tapOn: 'Skip forward .* seconds'
+- tapOn: 'Skip backward .* seconds'
+- assertVisible: 'Playback speed .*'
+- tapOn: 'Pause'
+- assertVisible: 'Play'
+- tapOn: 'Close'

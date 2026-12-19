@@ -1,0 +1,18 @@
+# Each of the four tabs opens by its VoiceOver name and shows its screen.
+appId: com.anonymous.kpod
+tags:
+  - accessibility
+---
+- runFlow: subflows/sign-in.yaml
+
+- tapOn: 'Discover, tab.*'
+- assertVisible: 'Search podcasts'
+
+- tapOn: 'Up Next, tab.*'
+- assertVisible: 'Up Next'
+
+- tapOn: 'Settings, tab.*'
+- assertVisible: 'Dark Mode'
+
+- tapOn: 'Library, tab.*'
+- assertVisible: 'Add podcast'
