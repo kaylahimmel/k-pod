@@ -20,7 +20,6 @@ K-Pod is a podcast player app built with React Native and Expo. It allows users 
   - Each Expo SDK targets exactly one React Native minor version, so RN can't be bumped ahead of the SDK even when npm has a newer stable (SDK 57 → RN 0.86; RN 0.87 was skipped and SDK 58 targets 0.88). `react-native-reanimated` enforces it too: 4.5.x declares `"react-native": "0.83 - 0.86"`
   - SDK 57 brought TypeScript 6, which deprecates `baseUrl`. The unused `@/*` path alias was removed instead of silencing the deprecation — use relative imports
   - Upgrade path: SDK 57 → 58 next. Run `npx expo-doctor` and a `prebuild --clean` at every hop, and device-test QueueScreen drag-and-drop (see Key Files → Test Mocks)
-  - **Switching branches across SDKs: run `yarn native:reset`** (install, stop Gradle daemons, `expo prebuild --clean`). `ios/`/`android/` are gitignored, so `git checkout` leaves the last prebuild's native folders behind. An SDK 58 `android/` (Gradle 9.4.1) on SDK 57 `node_modules` (Kotlin 2.1) fails with "compiled with an incompatible version of Kotlin"
 - **Language**: TypeScript (strict mode)
 - **State Management**: Zustand (6 stores: player, queue, podcast, settings, history, auth)
 - **Navigation**: React Navigation 7 (bottom tabs + nested stacks)
@@ -77,6 +76,7 @@ Before making any changes, run the existing test suite and note which tests pass
 When updating dependencies or adding yarn resolutions, verify the exact syntax works with the project's yarn version (v1 classic) and run tests immediately after to catch breakage.
 
 - `tsconfig.json` lists `"types": ["jest", "node"]` explicitly. TypeScript 6+ (the project's version since SDK 57) no longer auto-includes every `node_modules/@types` package, so without it every test file reports "Cannot use namespace 'jest' as a value". Add any new ambient `@types/*` package to that list.
+- **Switching branches across SDKs: run `yarn native:reset`** (install, stop Gradle daemons, `expo prebuild --clean`). `ios/`/`android/` are gitignored, so `git checkout` leaves the last prebuild's native folders behind. An SDK 58 `android/` (Gradle 9.4.1) on SDK 57 `node_modules` (Kotlin 2.1) fails with "compiled with an incompatible version of Kotlin"
 - Node 24 is pinned in `.nvmrc` (run `nvm use` in the repo root), and the audit workflow reads the same file through `node-version-file`. After switching Node versions, rewrite `ios/.xcode.env.local` with `echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local`, or the Hermes build scripts can't find Node
 
 ## Communication Style
