@@ -1,8 +1,7 @@
 module.exports = {
   preset: 'jest-expo',
-  // Reanimated 4.7+ / Worklets 0.13+: resolve their web builds in Jest, since
-  // the native ones need a real worklet runtime (see Reanimated's testing guide)
-  resolver: 'react-native-reanimated/jest/resolver',
+  // Chains Reanimated's and React Native's Jest resolvers (see the file)
+  resolver: '<rootDir>/jest.resolver.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: [
     '**/__tests__/**/*.test.{ts,tsx}',
