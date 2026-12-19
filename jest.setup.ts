@@ -26,36 +26,21 @@ jest.mock(
   () => ({ installUIRuntimeBindings: () => {} }),
 );
 
-// Mock react-native-draggable-flatlist
-jest.mock('react-native-draggable-flatlist', () => {
+// Mock react-native-reorderable-list as a plain FlatList. The real list
+// drives drags with native gestures and Reanimated, which Jest can't run, so
+// tests call its onReorder prop the way the library would after a drop
+jest.mock('react-native-reorderable-list', () => {
   const React = require('react');
-  const { FlatList, View } = require('react-native');
+  const { FlatList } = require('react-native');
 
-  const ScaleDecorator = ({ children }: { children: React.ReactNode }) =>
-    React.createElement(View, null, children);
-
-  const OpacityDecorator = ({ children }: { children: React.ReactNode }) =>
-    React.createElement(View, null, children);
-
-  const DraggableFlatList = ({
-    data,
-    renderItem,
-    keyExtractor,
-    ...props
-  }: any) =>
-    React.createElement(FlatList, {
-      data,
-      renderItem: ({ item, index }: any) =>
-        renderItem({ item, index, drag: jest.fn(), isActive: false }),
-      keyExtractor,
-      ...props,
-    });
+  const ReorderableList = ({ onReorder, ...props }: any) =>
+    React.createElement(FlatList, props);
 
   return {
     __esModule: true,
-    default: DraggableFlatList,
-    ScaleDecorator,
-    OpacityDecorator,
+    default: ReorderableList,
+    useReorderableDrag: () => jest.fn(),
+    useIsActive: () => false,
   };
 });
 

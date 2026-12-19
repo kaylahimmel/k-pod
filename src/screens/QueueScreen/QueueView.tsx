@@ -1,14 +1,47 @@
 import React, { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import DraggableFlatList, {
-  RenderItemParams,
-} from 'react-native-draggable-flatlist';
+import ReorderableList, {
+  ReorderableListReorderEvent,
+  useIsActive,
+  useReorderableDrag,
+} from 'react-native-reorderable-list';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useQueueViewModel } from './QueueViewModel';
 import { FormattedQueueItem, QueueViewProps } from './Queue.types';
 import { createStyles } from './Queue.styles';
 import { CardQueueItem, HeaderQueue, StateEmpty } from '../../components';
 import { useThemedStyles } from '../../hooks';
+
+interface QueueListItemProps {
+  item: FormattedQueueItem;
+  onRemove: (id: string) => void;
+  onPlay: (item: FormattedQueueItem) => void;
+  onPress: (item: FormattedQueueItem) => void;
+}
+
+// One draggable row. useReorderableDrag and useIsActive only work inside a
+// ReorderableList cell, so they live here rather than in CardQueueItem, which
+// also renders the currently playing episode in the list header (not a cell).
+const QueueListItem = ({
+  item,
+  onRemove,
+  onPlay,
+  onPress,
+}: QueueListItemProps) => {
+  const drag = useReorderableDrag();
+  const isActive = useIsActive();
+
+  return (
+    <CardQueueItem
+      item={item}
+      drag={drag}
+      isActive={isActive}
+      onRemove={() => onRemove(item.id)}
+      onPlay={() => onPlay(item)}
+      onPress={() => onPress(item)}
+    />
+  );
+};
 
 export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
   const styles = useThemedStyles(createStyles);
@@ -25,17 +58,41 @@ export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
     viewModel;
 
   const renderItem = useCallback(
-    ({ item, drag, isActive }: RenderItemParams<FormattedQueueItem>) => (
-      <CardQueueItem
+    ({ item }: { item: FormattedQueueItem }) => (
+      <QueueListItem
         item={item}
-        drag={drag}
-        isActive={isActive}
-        onRemove={() => handleRemoveFromQueue(item.id)}
-        onPlay={() => handlePlayItem(item)}
-        onPress={() => handleEpisodePress(item)}
+        onRemove={handleRemoveFromQueue}
+        onPlay={handlePlayItem}
+        onPress={handleEpisodePress}
       />
     ),
     [handleRemoveFromQueue, handlePlayItem, handleEpisodePress],
+  );
+
+  // The list only holds the upcoming items, so `from`/`to` are list indices.
+  // Translate them into real queue indices through each item's id
+  const { displayQueue, handleReorder } = viewModel;
+  const handleListReorder = useCallback(
+    ({ from, to }: ReorderableListReorderEvent) => {
+      const fromItem = otherItems[from];
+      const toItem = otherItems[to];
+      if (!fromItem || !toItem) {
+        return;
+      }
+
+      const actualFromIndex = displayQueue.findIndex(
+        (item) => item && item.id === fromItem.id,
+      );
+      const actualToIndex = displayQueue.findIndex(
+        (item) => item && item.id === toItem.id,
+      );
+      if (actualFromIndex === -1 || actualToIndex === -1) {
+        return;
+      }
+
+      handleReorder(actualFromIndex, actualToIndex);
+    },
+    [otherItems, displayQueue, handleReorder],
   );
 
   if (viewModel.isEmpty) {
@@ -64,7 +121,7 @@ export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
           {/* The currently playing episode is the list's header, not one of
               its items: it scrolls with the list, but stays out of `data`
               so it can't be dragged */}
-          <DraggableFlatList
+          <ReorderableList
             data={otherItems}
             ListHeaderComponent={
               currentlyPlayingItem ? (
@@ -84,45 +141,14 @@ export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
                   onPress={() =>
                     viewModel.handleEpisodePress(currentlyPlayingItem)
                   }
-                  isDraggable={false}
                   isPlaying={viewModel.isCurrentItemPlaying}
                 />
               ) : undefined
             }
-            onDragEnd={({ from, to }) => {
-              // Map draggable list indices to actual queue indices
-              const fromItem = otherItems[from];
-              const toItem = otherItems[to];
-
-              // Safety check: ensure items exist before proceeding
-              if (!fromItem || !toItem) {
-                return;
-              }
-
-              const actualFromIndex = viewModel.displayQueue.findIndex(
-                (item) => item && item.id === fromItem.id,
-              );
-              const actualToIndex = viewModel.displayQueue.findIndex(
-                (item) => item && item.id === toItem.id,
-              );
-
-              // Ensure valid indices before reordering
-              if (actualFromIndex === -1 || actualToIndex === -1) {
-                return;
-              }
-
-              viewModel.handleReorder(actualFromIndex, actualToIndex);
-            }}
+            onReorder={handleListReorder}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             contentContainerStyle={styles.listContent}
-            activationDistance={10}
-            animationConfig={{
-              damping: 20,
-              stiffness: 120,
-              mass: 0.3,
-              overshootClamping: true,
-            }}
           />
         </View>
       )}
