@@ -42,14 +42,7 @@
       "expo-status-bar",
       "./plugins/withAndroidAsyncStorageSize",
       "./plugins/withAndroidAccentColor",
-      [
-        "expo-build-properties",
-        {
-          "ios": {
-            "enableSceneSupport": true
-          }
-        }
-      ],
+      "expo-build-properties",
       [
         "expo-splash-screen",
         {

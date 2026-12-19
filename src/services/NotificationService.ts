@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+// Named import on purpose: since expo-notifications 58, the import/namespace lint
+// rule can't see AndroidImportance through `Notifications.` (tsc can)
+import { AndroidImportance } from 'expo-notifications';
 import { AppSettings, ServiceResult } from '../models';
 import { RefreshResult } from './RefreshService';
 
@@ -48,7 +51,7 @@ async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(NEW_EPISODES_CHANNEL_ID, {
     name: 'New episodes',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: AndroidImportance.DEFAULT,
   });
 }
 

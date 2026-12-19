@@ -1,5 +1,7 @@
 module.exports = {
   preset: 'jest-expo',
+  // Chains Reanimated's and React Native's Jest resolvers (see the file)
+  resolver: '<rootDir>/jest.resolver.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: [
     '**/__tests__/**/*.test.{ts,tsx}',

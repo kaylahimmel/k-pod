@@ -12,7 +12,7 @@ const mockOpenURL = jest.spyOn(Linking, 'openURL');
 describe('useLegalViewModel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockOpenURL.mockResolvedValue(true);
+    mockOpenURL.mockResolvedValue(undefined);
   });
 
   it('should open the privacy policy', async () => {
