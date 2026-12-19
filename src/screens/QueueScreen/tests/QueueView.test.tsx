@@ -412,14 +412,14 @@ describe('QueueView', () => {
   });
 
   // The draggable list only holds the upcoming items (the currently playing
-  // item is the list's header), so onDragEnd's from/to are list indices that
+  // item is the list's header), so onReorder's from/to are list indices that
   // QueueView must translate into real queue indices. jest.setup.ts mocks the
-  // library as a plain FlatList, so these tests call onDragEnd the way the
+  // library as a plain FlatList, so these tests call onReorder the way the
   // library would after a drop. They can't catch native gesture/animation
   // breakage from Reanimated or worklets bumps — that still needs a device
   describe('Drag and drop', () => {
-    const DraggableFlatList = jest.requireMock(
-      'react-native-draggable-flatlist',
+    const ReorderableList = jest.requireMock(
+      'react-native-reorderable-list',
     ).default;
 
     const dropItem = (
@@ -427,9 +427,9 @@ describe('QueueView', () => {
       from: number,
       to: number,
     ) => {
-      const list = view.UNSAFE_getByType(DraggableFlatList);
+      const list = view.UNSAFE_getByType(ReorderableList);
       act(() => {
-        list.props.onDragEnd({ data: list.props.data, from, to });
+        list.props.onReorder({ from, to });
       });
     };
 
@@ -445,7 +445,7 @@ describe('QueueView', () => {
       });
 
       const view = renderQueueView();
-      const list = view.UNSAFE_getByType(DraggableFlatList);
+      const list = view.UNSAFE_getByType(ReorderableList);
 
       expect(list.props.ListHeaderComponent).toBeTruthy();
     });
@@ -457,7 +457,7 @@ describe('QueueView', () => {
       });
 
       const view = renderQueueView();
-      const list = view.UNSAFE_getByType(DraggableFlatList);
+      const list = view.UNSAFE_getByType(ReorderableList);
 
       expect(list.props.data).toEqual([]);
       expect(view.getByText('Now Playing')).toBeTruthy();
@@ -474,7 +474,7 @@ describe('QueueView', () => {
       });
 
       const view = renderQueueView();
-      const list = view.UNSAFE_getByType(DraggableFlatList);
+      const list = view.UNSAFE_getByType(ReorderableList);
 
       expect(list.props.data.map((item: { id: string }) => item.id)).toEqual([
         'q2',

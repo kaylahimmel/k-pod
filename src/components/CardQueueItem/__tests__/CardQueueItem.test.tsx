@@ -25,12 +25,6 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   return { __esModule: true, default: MockSwipeable };
 });
 
-// Mock react-native-draggable-flatlist
-jest.mock('react-native-draggable-flatlist', () => ({
-  ScaleDecorator: ({ children }: { children: React.ReactNode }) => children,
-  OpacityDecorator: ({ children }: { children: React.ReactNode }) => children,
-}));
-
 describe('CardQueueItem', () => {
   const mockDrag = jest.fn();
   const mockOnRemove = jest.fn();
@@ -154,22 +148,6 @@ describe('CardQueueItem', () => {
         onRemove={mockOnRemove}
         onPlay={mockOnPlay}
         onPress={mockOnPress}
-      />,
-    );
-
-    expect(toJSON()).toBeTruthy();
-  });
-
-  it('renders without OpacityDecorator when isDraggable is false', () => {
-    const { toJSON } = render(
-      <CardQueueItem
-        item={mockQueueItem}
-        drag={mockDrag}
-        isActive={false}
-        onRemove={mockOnRemove}
-        onPlay={mockOnPlay}
-        onPress={mockOnPress}
-        isDraggable={false}
       />,
     );
 
