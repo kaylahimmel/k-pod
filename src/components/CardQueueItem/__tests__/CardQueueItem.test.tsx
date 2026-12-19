@@ -4,13 +4,26 @@ import { TouchableOpacity } from 'react-native';
 import { CardQueueItem } from '../CardQueueItem';
 import { createMockFormattedQueueItem } from '../../../__mocks__';
 
-// Mock react-native-gesture-handler using React Fragment to avoid require() warnings
-jest.mock('react-native-gesture-handler', () => ({
-  Swipeable: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  GestureHandlerRootView: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
+// The real swipeable needs a native gesture runtime, so render the card and
+// its right-hand actions side by side, the way they look once swiped open
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const MockSwipeable = ({
+    children,
+    renderRightActions,
+  }: {
+    children: React.ReactNode;
+    renderRightActions?: (
+      progress: { value: number },
+      translation: { value: number },
+    ) => React.ReactNode;
+  }) => (
+    <>
+      {children}
+      {renderRightActions?.({ value: 1 }, { value: -100 })}
+    </>
+  );
+  return { __esModule: true, default: MockSwipeable };
+});
 
 // Mock react-native-draggable-flatlist
 jest.mock('react-native-draggable-flatlist', () => ({
@@ -184,5 +197,22 @@ describe('CardQueueItem', () => {
     expect(getByText('Custom Episode')).toBeTruthy();
     expect(getByText('Custom Podcast')).toBeTruthy();
     expect(getByText('45:00')).toBeTruthy();
+  });
+
+  it('removes the episode when the swipe-revealed trash button is tapped', () => {
+    const { getByText } = render(
+      <CardQueueItem
+        item={mockQueueItem}
+        drag={mockDrag}
+        isActive={false}
+        onRemove={mockOnRemove}
+        onPlay={mockOnPlay}
+        onPress={mockOnPress}
+      />,
+    );
+
+    fireEvent.press(getByText('trash'));
+
+    expect(mockOnRemove).toHaveBeenCalledTimes(1);
   });
 });

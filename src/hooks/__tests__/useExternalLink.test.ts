@@ -10,7 +10,7 @@ describe('useExternalLink', () => {
   });
 
   it('should open an https url', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { result } = renderHook(() => useExternalLink());
 
     await act(async () => {
@@ -23,7 +23,7 @@ describe('useExternalLink', () => {
   it('should refuse a non-https url even if one reaches it', async () => {
     // Defence in depth: parseLinkedText already filters these out, but the
     // hook must not be the weak link if it is ever called directly.
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { result } = renderHook(() => useExternalLink());
 
     await act(async () => {
