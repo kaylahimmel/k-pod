@@ -21,9 +21,22 @@ interface DeleteActionProps {
 // The trash icon grows from 0 to full size as the card slides 100 points left.
 // It's its own component because useAnimatedStyle is a hook, and
 // renderRightActions is a plain render callback where hooks can't run.
+//
+// ReanimatedSwipeable keeps the actions mounted behind the card at all times.
+// When a long-press starts a drag, OpacityDecorator fades the card, and the red
+// box showed through as a flash that settled to pink. So the whole action stays
+// invisible until the card has actually moved left.
 const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
+  const containerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      translation.value,
+      [-8, 0],
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
       {
@@ -38,15 +51,17 @@ const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
   }));
 
   return (
-    <TouchableOpacity
-      style={styles.deleteAction}
-      onPress={onRemove}
-      activeOpacity={0.8}
-    >
-      <Animated.View style={iconStyle}>
-        <Ionicons name='trash' size={24} color={colors.onPrimary} />
-      </Animated.View>
-    </TouchableOpacity>
+    <Animated.View style={containerStyle}>
+      <TouchableOpacity
+        style={styles.deleteAction}
+        onPress={onRemove}
+        activeOpacity={0.8}
+      >
+        <Animated.View style={iconStyle}>
+          <Ionicons name='trash' size={24} color={colors.onPrimary} />
+        </Animated.View>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 

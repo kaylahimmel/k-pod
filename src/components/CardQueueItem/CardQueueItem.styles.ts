@@ -78,6 +78,9 @@ export const createStyles = (colors: ThemeColors) =>
       padding: 4,
     },
     deleteAction: {
+      // Fills the height of the animated wrapper in CardQueueItem's
+      // DeleteAction, which the swipeable stretches to the card's height
+      flex: 1,
       backgroundColor: colors.danger,
       justifyContent: 'center',
       alignItems: 'center',
