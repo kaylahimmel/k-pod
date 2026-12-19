@@ -1,5 +1,11 @@
 import React, { useCallback, useMemo } from 'react';
-import { View } from 'react-native';
+import { FlatList, Platform, View } from 'react-native';
+import {
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 import ReorderableList, {
   ReorderableListReorderEvent,
   useIsActive,
@@ -43,9 +49,43 @@ const QueueListItem = ({
   );
 };
 
+// Auto-scroll while dragging near the top or bottom edge. The library's
+// defaults jump 100 points (iOS) or 80 (Android) every 50-80 ms, which looks
+// jagged. Small steps fired right after each scroll event give roughly the
+// same speed but smooth motion: about 8 points per step on both platforms
+const AUTOSCROLL_DELAY_MS = 10;
+const AUTOSCROLL_SPEED_SCALE = Platform.select({ ios: 0.08, default: 0.1 });
+
 export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
   const styles = useThemedStyles(createStyles);
   const viewModel = useQueueViewModel(onEpisodePress, onPlayItem);
+
+  // The library's auto-scroll keeps stepping down while an item is held at the
+  // bottom edge, with no stop at the end of the list, so it scrolled into
+  // empty space. While a drag is in progress, snap back to the real end.
+  // Only during drags, so a normal scroll keeps iOS's bounce at the bottom
+  const listRef = useAnimatedRef<FlatList<FormattedQueueItem>>();
+  const isDragging = useSharedValue(false);
+  const handleDragStart = useCallback(() => {
+    'worklet';
+    isDragging.set(true);
+  }, [isDragging]);
+  const handleDragEnd = useCallback(() => {
+    'worklet';
+    isDragging.set(false);
+  }, [isDragging]);
+  const handleScroll = useAnimatedScrollHandler((event) => {
+    if (!isDragging.get()) {
+      return;
+    }
+    const maxOffset = Math.max(
+      0,
+      event.contentSize.height - event.layoutMeasurement.height,
+    );
+    if (event.contentOffset.y > maxOffset) {
+      scrollTo(listRef, 0, maxOffset, false);
+    }
+  });
 
   // Get currently playing item and all other items (must be before early return)
   const currentlyPlayingItem = viewModel.currentlyPlaying;
@@ -145,7 +185,13 @@ export const QueueView = ({ onEpisodePress, onPlayItem }: QueueViewProps) => {
                 />
               ) : undefined
             }
+            ref={listRef}
             onReorder={handleListReorder}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onScroll={handleScroll}
+            autoscrollDelay={AUTOSCROLL_DELAY_MS}
+            autoscrollSpeedScale={AUTOSCROLL_SPEED_SCALE}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             contentContainerStyle={styles.listContent}
