@@ -6,7 +6,8 @@
 nodeLinker: hoisted
 
 # Like yarn v1, don't install peer dependencies nobody listed. Otherwise pnpm adds
-# react-native's optional @react-native/metro-config peer at a mismatched version.
+# @react-native/metro-config (an unused peer of react-native-worklets) at a
+# version that doesn't match React Native.
 autoInstallPeers: false
 
 # Force patched versions of these transitive dependencies (yarn called these "resolutions").
