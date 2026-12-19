@@ -10,7 +10,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FormattedQueueItem } from '../../screens/QueueScreen/Queue.types';
 import { createStyles } from './CardQueueItem.styles';
-import { OpacityDecorator } from 'react-native-draggable-flatlist';
 import { useThemeColors, useThemedStyles } from '../../hooks';
 
 interface DeleteActionProps {
@@ -23,8 +22,8 @@ interface DeleteActionProps {
 // renderRightActions is a plain render callback where hooks can't run.
 //
 // ReanimatedSwipeable keeps the actions mounted behind the card at all times.
-// When a long-press starts a drag, OpacityDecorator fades the card, and the red
-// box showed through as a flash that settled to pink. So the whole action stays
+// When a long-press starts a drag, the reorderable list fades the card, and the
+// red box showed through as a flash that settled to pink. So the whole action stays
 // invisible until the card has actually moved left.
 const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
   const colors = useThemeColors();
@@ -72,7 +71,6 @@ interface CardQueueItemProps {
   onRemove: () => void;
   onPlay: () => void;
   onPress: () => void;
-  isDraggable?: boolean;
   isPlaying?: boolean;
 }
 
@@ -83,7 +81,6 @@ export const CardQueueItem = ({
   onRemove,
   onPlay,
   onPress,
-  isDraggable = true,
   isPlaying = false,
 }: CardQueueItemProps) => {
   const colors = useThemeColors();
@@ -93,7 +90,7 @@ export const CardQueueItem = ({
     translation: SharedValue<number>,
   ) => <DeleteAction translation={translation} onRemove={onRemove} />;
 
-  const cardContent = (
+  return (
     <Swipeable
       renderRightActions={renderRightActions}
       overshootRight={false}
@@ -175,11 +172,5 @@ export const CardQueueItem = ({
         </View>
       </TouchableOpacity>
     </Swipeable>
-  );
-
-  return isDraggable ? (
-    <OpacityDecorator>{cardContent}</OpacityDecorator>
-  ) : (
-    cardContent
   );
 };
