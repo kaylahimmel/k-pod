@@ -20,6 +20,7 @@ K-Pod is a podcast player app built with React Native and Expo. It allows users 
   - Each Expo SDK targets exactly one React Native minor version, so RN can't be bumped ahead of the SDK even when npm has a newer stable (SDK 57 → RN 0.86; RN 0.87 was skipped and SDK 58 targets 0.88). `react-native-reanimated` enforces it too: 4.5.x declares `"react-native": "0.83 - 0.86"`
   - SDK 57 brought TypeScript 6, which deprecates `baseUrl`. The unused `@/*` path alias was removed instead of silencing the deprecation — use relative imports
   - Upgrade path: SDK 57 → 58 next. Run `npx expo-doctor` and a `prebuild --clean` at every hop, and device-test QueueScreen drag-and-drop (see Key Files → Test Mocks)
+  - **Switching branches across SDKs: run `yarn native:reset`** (install, stop Gradle daemons, `expo prebuild --clean`). `ios/`/`android/` are gitignored, so `git checkout` leaves the last prebuild's native folders behind. An SDK 58 `android/` (Gradle 9.4.1) on SDK 57 `node_modules` (Kotlin 2.1) fails with "compiled with an incompatible version of Kotlin"
 - **Language**: TypeScript (strict mode)
 - **State Management**: Zustand (6 stores: player, queue, podcast, settings, history, auth)
 - **Navigation**: React Navigation 7 (bottom tabs + nested stacks)
