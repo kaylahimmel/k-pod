@@ -27,7 +27,13 @@ export const HeaderQueue = ({
           <Text style={styles.headerSubtitle}>{remainingTime}</Text>
         </View>
         {hasItems && (
-          <TouchableOpacity style={styles.clearButton} onPress={onClear}>
+          <TouchableOpacity
+            style={styles.clearButton}
+            onPress={onClear}
+            // The button draws about 34 points tall; this brings the tap
+            // area to 44 without making the red pill any bigger
+            hitSlop={{ top: 5, bottom: 5 }}
+          >
             <Ionicons name='trash-outline' size={16} color={colors.danger} />
             <Text style={styles.clearButtonText}>Clear</Text>
           </TouchableOpacity>

@@ -6,7 +6,7 @@ export const createStyles = (colors: ThemeColors) =>
     queueItemContainer: {
       backgroundColor: colors.cardBackground,
       marginHorizontal: 16,
-      marginVertical: 4,
+      marginVertical: 3,
       borderRadius: 12,
       overflow: 'hidden',
     },
@@ -25,11 +25,13 @@ export const createStyles = (colors: ThemeColors) =>
     },
     queueItemContent: {
       flexDirection: 'row',
-      padding: 12,
+      // The drag handle's left gap and the play button's right gap both
+      // come from this padding, so the two edges stay mirrored
+      padding: 10,
       alignItems: 'center',
     },
     dragHandle: {
-      paddingRight: 12,
+      paddingRight: 10,
       justifyContent: 'center',
     },
     // The playing episode's handle can't be dragged. Fading it marks it
@@ -38,44 +40,46 @@ export const createStyles = (colors: ThemeColors) =>
       opacity: 0.4,
     },
     queueItemArtwork: {
-      width: 50,
-      height: 50,
+      width: 48,
+      height: 48,
       borderRadius: 6,
       backgroundColor: colors.border,
     },
     queueItemInfo: {
       flex: 1,
-      marginLeft: 12,
+      marginLeft: 10,
     },
     queueItemTitle: {
-      fontSize: 18,
+      fontSize: 17,
       fontWeight: '500',
       color: colors.textPrimary,
-    },
-    queueItemPodcast: {
-      fontSize: 17,
-      color: colors.textSecondary,
-      marginTop: 2,
     },
     queueItemMeta: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 4,
+      marginTop: 2,
+    },
+    queueItemPodcast: {
+      // Shrinks (and truncates) before the duration does
+      flexShrink: 1,
+      fontSize: 15,
+      color: colors.textSecondary,
+    },
+    queueItemSeparator: {
+      fontSize: 15,
+      color: colors.textSecondary,
     },
     queueItemDuration: {
-      fontSize: 16,
+      fontSize: 15,
       color: colors.textSecondary,
     },
     queueItemPosition: {
-      fontSize: 16,
+      fontSize: 15,
       color: colors.primary,
       marginLeft: 8,
     },
     queueItemActions: {
       paddingLeft: 8,
-    },
-    playButton: {
-      padding: 4,
     },
     deleteAction: {
       // Fills the height of the animated wrapper in CardQueueItem's
@@ -85,7 +89,7 @@ export const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
       alignItems: 'center',
       width: 80,
-      marginVertical: 4,
+      marginVertical: 3,
       marginRight: 16,
       borderRadius: 12,
     },
