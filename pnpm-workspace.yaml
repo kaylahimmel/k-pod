@@ -16,6 +16,12 @@ overrides:
   tar: '>=6.2.1'
   js-yaml: '>=3.13.1'
   lodash: '>=4.17.23'
+  # firebase 12 pins grpc-js ~1.9, which has a high advisory (fixed in 1.13.6).
+  # firebase 13 moves to ~1.14 itself, so this is the version Google now ships.
+  # Low risk: the app doesn't use Firestore, and Firestore's React Native build
+  # doesn't load grpc-js (only its Node build does).
+  # Remove this once firebase is on 13+.
+  '@grpc/grpc-js': '^1.14.7'
 
 # pnpm blocks dependencies' install scripts unless they're listed here as true.
 # None of these are needed: install, typecheck, lint and tests all pass without them.
