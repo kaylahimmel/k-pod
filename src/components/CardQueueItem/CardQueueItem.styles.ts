@@ -1,12 +1,16 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../constants';
 
+export const PLAY_BUTTON_SIZE = 32;
+// Gap between the episode info and the play button
+const ACTIONS_GAP = 8;
+
 export const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     queueItemContainer: {
       backgroundColor: colors.cardBackground,
       marginHorizontal: 16,
-      marginVertical: 4,
+      marginVertical: 3,
       borderRadius: 12,
       overflow: 'hidden',
     },
@@ -25,11 +29,18 @@ export const createStyles = (colors: ThemeColors) =>
     },
     queueItemContent: {
       flexDirection: 'row',
-      padding: 12,
+      // The drag handle's left gap and the play button's right gap both
+      // come from this padding, so the two edges stay mirrored
+      padding: 10,
       alignItems: 'center',
     },
+    // The playing card stacks the play button over "Now Playing" on the right,
+    // so it needs room for both even when the title fits on one line
+    queueItemContentPlaying: {
+      minHeight: 74,
+    },
     dragHandle: {
-      paddingRight: 12,
+      paddingRight: 10,
       justifyContent: 'center',
     },
     // The playing episode's handle can't be dragged. Fading it marks it
@@ -38,44 +49,62 @@ export const createStyles = (colors: ThemeColors) =>
       opacity: 0.4,
     },
     queueItemArtwork: {
-      width: 50,
-      height: 50,
+      width: 48,
+      height: 48,
       borderRadius: 6,
       backgroundColor: colors.border,
     },
     queueItemInfo: {
       flex: 1,
-      marginLeft: 12,
+      marginLeft: 10,
+    },
+    // Title at the top, podcast line at the bottom, so "Now Playing" lines up
+    // with the bottom of the card while the play button sits at the top
+    queueItemInfoPlaying: {
+      alignSelf: 'stretch',
+      justifyContent: 'space-between',
     },
     queueItemTitle: {
-      fontSize: 18,
+      fontSize: 17,
       fontWeight: '500',
       color: colors.textPrimary,
-    },
-    queueItemPodcast: {
-      fontSize: 17,
-      color: colors.textSecondary,
-      marginTop: 2,
     },
     queueItemMeta: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 4,
+      marginTop: 2,
+    },
+    queueItemPodcast: {
+      // Shrinks (and truncates) before the duration does
+      flexShrink: 1,
+      fontSize: 15,
+      color: colors.textSecondary,
+    },
+    queueItemSeparator: {
+      fontSize: 15,
+      color: colors.textSecondary,
     },
     queueItemDuration: {
-      fontSize: 16,
+      fontSize: 15,
       color: colors.textSecondary,
     },
     queueItemPosition: {
-      fontSize: 16,
+      fontSize: 15,
       color: colors.primary,
-      marginLeft: 8,
+      // Pushes the label to the right end of the row
+      marginLeft: 'auto',
+      paddingLeft: 8,
+      // Lets the label reach past the info column into the play button's
+      // column, so its right edge lines up with the button's right edge
+      marginRight: -(ACTIONS_GAP + PLAY_BUTTON_SIZE),
     },
     queueItemActions: {
-      paddingLeft: 8,
+      paddingLeft: ACTIONS_GAP,
     },
-    playButton: {
-      padding: 4,
+    // On the playing card the button moves to the top, out of the way of
+    // the "Now Playing" label underneath it
+    queueItemActionsPlaying: {
+      alignSelf: 'flex-start',
     },
     deleteAction: {
       // Fills the height of the animated wrapper in CardQueueItem's
@@ -85,7 +114,7 @@ export const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
       alignItems: 'center',
       width: 80,
-      marginVertical: 4,
+      marginVertical: 3,
       marginRight: 16,
       borderRadius: 12,
     },

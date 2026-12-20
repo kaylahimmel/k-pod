@@ -5,7 +5,7 @@ export const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     headerContainer: {
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingVertical: 8,
       backgroundColor: colors.cardBackground,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
@@ -19,12 +19,12 @@ export const createStyles = (colors: ThemeColors) =>
       flex: 1,
     },
     headerTitle: {
-      fontSize: 17,
+      fontSize: 16,
       fontWeight: '600',
       color: colors.textPrimary,
     },
     headerSubtitle: {
-      fontSize: 16,
+      fontSize: 15,
       color: colors.textSecondary,
       marginTop: 2,
     },
@@ -37,7 +37,7 @@ export const createStyles = (colors: ThemeColors) =>
       borderRadius: 8,
     },
     clearButtonText: {
-      fontSize: 17,
+      fontSize: 15,
       fontWeight: '500',
       color: colors.danger,
       marginLeft: 4,
