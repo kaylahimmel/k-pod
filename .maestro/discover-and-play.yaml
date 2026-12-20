@@ -27,10 +27,12 @@ tags:
     visible: '.*Subscribe'
     timeout: 30000
 - tapOn: '.*Subscribe'
-# Subscribing loads the whole feed, then shows a toast and goes back to the
-# search results
+# Subscribing loads the whole feed, then goes back to the search results.
+# The 2-second toast can be gone by the time the feed has loaded, so this
+# waits for the result card instead: its name ends with its subscribe
+# button's, which now reads "Subscribed to Radiolab".
 - extendedWaitUntil:
-    visible: 'Subscribed to .*'
+    visible: 'Radiolab, .*Subscribed to Radiolab'
     timeout: 60000
 
 # The podcast is now in the Library

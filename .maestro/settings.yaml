@@ -4,7 +4,8 @@
 # A row's name is its text plus its chevron icon (the icon is a font glyph,
 # which iOS adds to the label), so the rows are matched with ".*".
 # tapOn doesn't scroll, and iOS lists rows below the fold too, so a tap on
-# one of those would land on whatever covers that spot: scroll to it first.
+# one of those would land on whatever covers that spot: scroll to it first,
+# and let the scroll stop, because a tap on a moving list only stops it.
 appId: com.anonymous.kpod
 tags:
   - accessibility
@@ -26,6 +27,7 @@ tags:
 - scrollUntilVisible:
     element: 'Legal.*'
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: 'Legal.*'
 - assertVisible: 'Privacy Policy.*'
 - tapOn: 'Go back'
@@ -33,12 +35,14 @@ tags:
 - scrollUntilVisible:
     element: 'App Information.*'
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: 'App Information.*'
 - tapOn: 'Go back'
 
 - scrollUntilVisible:
     element: 'Change Password.*'
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: 'Change Password.*'
 - assertVisible: 'Current password'
 - assertVisible: 'New password'
@@ -49,6 +53,7 @@ tags:
 - scrollUntilVisible:
     element: 'Dark Mode'
     direction: UP
+- waitForAnimationToEnd
 - tapOn: 'Dark Mode'
 - tapOn: 'Dark Mode'
 - assertVisible: 'Dark Mode'
