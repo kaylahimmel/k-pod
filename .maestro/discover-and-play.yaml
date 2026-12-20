@@ -27,9 +27,20 @@ tags:
     visible: '.*Subscribe'
     timeout: 30000
 - tapOn: '.*Subscribe'
+# Subscribing loads the whole feed, then shows a toast and goes back to the
+# search results
 - extendedWaitUntil:
-    visible: '.*Subscribed'
-    timeout: 30000
+    visible: 'Subscribed to .*'
+    timeout: 60000
+
+# The podcast is now in the Library
+- tapOn: 'Library, tab.*'
+- extendedWaitUntil:
+    visible: 'Radiolab, .*'
+    timeout: 15000
+- tapOn:
+    text: 'Radiolab, .*'
+    index: 0
 
 # Episode titles change every week, so the first card is found by its test ID
 - scrollUntilVisible:

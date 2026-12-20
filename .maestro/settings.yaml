@@ -3,6 +3,8 @@
 #
 # A row's name is its text plus its chevron icon (the icon is a font glyph,
 # which iOS adds to the label), so the rows are matched with ".*".
+# tapOn doesn't scroll, and iOS lists rows below the fold too, so a tap on
+# one of those would land on whatever covers that spot: scroll to it first.
 appId: com.anonymous.kpod
 tags:
   - accessibility
@@ -21,13 +23,22 @@ tags:
 - assertVisible: 'Auto-Play Next Episode'
 - tapOn: 'Go back'
 
+- scrollUntilVisible:
+    element: 'Legal.*'
+    direction: DOWN
 - tapOn: 'Legal.*'
 - assertVisible: 'Privacy Policy.*'
 - tapOn: 'Go back'
 
+- scrollUntilVisible:
+    element: 'App Information.*'
+    direction: DOWN
 - tapOn: 'App Information.*'
 - tapOn: 'Go back'
 
+- scrollUntilVisible:
+    element: 'Change Password.*'
+    direction: DOWN
 - tapOn: 'Change Password.*'
 - assertVisible: 'Current password'
 - assertVisible: 'New password'
@@ -35,6 +46,9 @@ tags:
 - tapOn: 'Go back'
 
 # Twice, so the simulator ends in the theme it started in
+- scrollUntilVisible:
+    element: 'Dark Mode'
+    direction: UP
 - tapOn: 'Dark Mode'
 - tapOn: 'Dark Mode'
 - assertVisible: 'Dark Mode'
