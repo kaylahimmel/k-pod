@@ -16,7 +16,9 @@ appId: com.anonymous.kpod
 - inputText: ${E2E_TEST_EMAIL}
 - tapOn: 'Password'
 - inputText: ${E2E_TEST_PASSWORD}
-- hideKeyboard
+# Tapping the heading closes the keyboard (hideKeyboard is unreliable on iOS),
+# so the keyboard can't cover the Sign in button
+- tapOn: 'Welcome back'
 - tapOn: 'Sign in'
 # React Navigation names each tab "<label>, tab, <n> of 4" on iOS
 - extendedWaitUntil:

@@ -72,7 +72,9 @@ describe('AddPodcastView', () => {
     it('should display RSS Feed URL label', async () => {
       const { getByText } = await renderAddPodcastView();
 
-      expect(getByText('RSS Feed URL')).toBeTruthy();
+      expect(
+        getByText('RSS Feed URL', { includeHiddenElements: true }),
+      ).toBeTruthy();
     });
 
     it('should display URL input with placeholder', async () => {
@@ -338,7 +340,9 @@ describe('AddPodcastView', () => {
 
       await waitFor(() => {
         expect(queryByText('Test Podcast')).toBeNull();
-        expect(getByText('RSS Feed URL')).toBeTruthy();
+        expect(
+          getByText('RSS Feed URL', { includeHiddenElements: true }),
+        ).toBeTruthy();
       });
     });
   });

@@ -73,7 +73,14 @@ export const ForgotPasswordView = ({
         <View style={authStyles.form}>
           {/* Email field */}
           <View style={authStyles.fieldContainer}>
-            <Text style={authStyles.label}>Email</Text>
+            {/* Hidden from VoiceOver: the field below carries the same name */}
+            <Text
+              style={authStyles.label}
+              accessibilityElementsHidden
+              importantForAccessibility='no-hide-descendants'
+            >
+              Email
+            </Text>
             <View
               style={[
                 authStyles.inputWrapper,

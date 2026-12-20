@@ -54,7 +54,14 @@ export const ChangePasswordView = ({ onSuccess }: ChangePasswordViewProps) => {
         <View style={authStyles.form}>
           {/* Current password field */}
           <View style={authStyles.fieldContainer}>
-            <Text style={authStyles.label}>Current Password</Text>
+            {/* Hidden from VoiceOver: the field below carries the same name */}
+            <Text
+              style={authStyles.label}
+              accessibilityElementsHidden
+              importantForAccessibility='no-hide-descendants'
+            >
+              Current Password
+            </Text>
             <View
               style={[
                 authStyles.inputWrapper,
@@ -76,7 +83,14 @@ export const ChangePasswordView = ({ onSuccess }: ChangePasswordViewProps) => {
 
           {/* New password field */}
           <View style={authStyles.fieldContainer}>
-            <Text style={authStyles.label}>New Password</Text>
+            {/* Hidden from VoiceOver: the field below carries the same name */}
+            <Text
+              style={authStyles.label}
+              accessibilityElementsHidden
+              importantForAccessibility='no-hide-descendants'
+            >
+              New Password
+            </Text>
             <View
               style={[
                 authStyles.inputWrapper,
@@ -98,7 +112,14 @@ export const ChangePasswordView = ({ onSuccess }: ChangePasswordViewProps) => {
 
           {/* Confirm new password field */}
           <View style={authStyles.fieldContainer}>
-            <Text style={authStyles.label}>Confirm New Password</Text>
+            {/* Hidden from VoiceOver: the field below carries the same name */}
+            <Text
+              style={authStyles.label}
+              accessibilityElementsHidden
+              importantForAccessibility='no-hide-descendants'
+            >
+              Confirm New Password
+            </Text>
             <View
               style={[
                 authStyles.inputWrapper,
