@@ -35,6 +35,9 @@ jobs:
       APP_ID: com.anonymous.kpod
       # Pinned like the actions, so a new Maestro release can't change a run
       MAESTRO_VERSION: 2.14.0
+      # Maestro's default wait for its iOS test driver to start is too short
+      # on a busy CI Mac (milliseconds)
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
       # EXPO_PUBLIC_* values are copied into the JavaScript bundle when Xcode
       # builds it, so they must be set for the build step
       EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
