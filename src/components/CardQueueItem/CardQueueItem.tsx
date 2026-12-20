@@ -9,7 +9,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { FormattedQueueItem } from '../../screens/QueueScreen/Queue.types';
-import { createStyles } from './CardQueueItem.styles';
+import { createStyles, PLAY_BUTTON_SIZE } from './CardQueueItem.styles';
 import { useThemeColors, useThemedStyles } from '../../hooks';
 
 interface DeleteActionProps {
@@ -110,7 +110,12 @@ export const CardQueueItem = ({
         // This card can't be dragged, so it shouldn't react as if it could
         activeOpacity={item.isCurrentlyPlaying ? 1 : undefined}
       >
-        <View style={styles.queueItemContent}>
+        <View
+          style={[
+            styles.queueItemContent,
+            item.isCurrentlyPlaying && styles.queueItemContentPlaying,
+          ]}
+        >
           <TouchableOpacity
             style={[
               styles.dragHandle,
@@ -138,7 +143,12 @@ export const CardQueueItem = ({
             </View>
           )}
 
-          <View style={styles.queueItemInfo}>
+          <View
+            style={[
+              styles.queueItemInfo,
+              item.isCurrentlyPlaying && styles.queueItemInfoPlaying,
+            ]}
+          >
             <Text style={styles.queueItemTitle} numberOfLines={2}>
               {item.displayTitle}
             </Text>
@@ -160,7 +170,12 @@ export const CardQueueItem = ({
             </View>
           </View>
 
-          <View style={styles.queueItemActions}>
+          <View
+            style={[
+              styles.queueItemActions,
+              item.isCurrentlyPlaying && styles.queueItemActionsPlaying,
+            ]}
+          >
             {/* No padding of its own: the icon's edge sits on the card's
                 10-point padding, mirroring the drag handle on the left */}
             <TouchableOpacity
@@ -172,7 +187,7 @@ export const CardQueueItem = ({
             >
               <Ionicons
                 name={isPlaying ? 'pause-circle' : 'play-circle'}
-                size={32}
+                size={PLAY_BUTTON_SIZE}
                 color={colors.primary}
               />
             </TouchableOpacity>

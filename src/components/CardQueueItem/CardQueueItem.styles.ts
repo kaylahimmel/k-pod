@@ -1,6 +1,10 @@
 import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../constants';
 
+export const PLAY_BUTTON_SIZE = 32;
+// Gap between the episode info and the play button
+const ACTIONS_GAP = 8;
+
 export const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     queueItemContainer: {
@@ -30,6 +34,11 @@ export const createStyles = (colors: ThemeColors) =>
       padding: 10,
       alignItems: 'center',
     },
+    // The playing card stacks the play button over "Now Playing" on the right,
+    // so it needs room for both even when the title fits on one line
+    queueItemContentPlaying: {
+      minHeight: 74,
+    },
     dragHandle: {
       paddingRight: 10,
       justifyContent: 'center',
@@ -48,6 +57,12 @@ export const createStyles = (colors: ThemeColors) =>
     queueItemInfo: {
       flex: 1,
       marginLeft: 10,
+    },
+    // Title at the top, podcast line at the bottom, so "Now Playing" lines up
+    // with the bottom of the card while the play button sits at the top
+    queueItemInfoPlaying: {
+      alignSelf: 'stretch',
+      justifyContent: 'space-between',
     },
     queueItemTitle: {
       fontSize: 17,
@@ -76,10 +91,20 @@ export const createStyles = (colors: ThemeColors) =>
     queueItemPosition: {
       fontSize: 15,
       color: colors.primary,
-      marginLeft: 8,
+      // Pushes the label to the right end of the row
+      marginLeft: 'auto',
+      paddingLeft: 8,
+      // Lets the label reach past the info column into the play button's
+      // column, so its right edge lines up with the button's right edge
+      marginRight: -(ACTIONS_GAP + PLAY_BUTTON_SIZE),
     },
     queueItemActions: {
-      paddingLeft: 8,
+      paddingLeft: ACTIONS_GAP,
+    },
+    // On the playing card the button moves to the top, out of the way of
+    // the "Now Playing" label underneath it
+    queueItemActionsPlaying: {
+      alignSelf: 'flex-start',
     },
     deleteAction: {
       // Fills the height of the animated wrapper in CardQueueItem's
