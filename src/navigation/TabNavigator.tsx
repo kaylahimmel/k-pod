@@ -6,6 +6,7 @@ import {
   BottomTabBar,
 } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabParamList } from './types';
 import { LibraryStackNavigator } from './LibraryStackNavigator/LibraryStackNavigator';
 import { DiscoverStackNavigator } from './DiscoverStackNavigator/DiscoverStackNavigator';
@@ -24,20 +25,27 @@ const MIN_ANDROID_BOTTOM_INSET = 16;
 // gesture pill still hugs the labels; add breathing room to match iOS
 const ANDROID_15_PLUS_EXTRA_PADDING = 8;
 
+// The tab bar's height above the bottom safe area. React Navigation's default
+// is 49 and ignores paddingTop, so the bar only gets shorter with a set height
+const TAB_BAR_HEIGHT = 44;
+
+// The bottom safe area the tab bar sits above, with the Android fixes applied.
+// The tab bar's height and its bottom padding both use it, so they agree
+const getTabBarBottomInset = (reportedInset: number) => {
+  if (Platform.OS !== 'android') return reportedInset;
+  const isAndroid15Plus = Number(Platform.Version) >= 35;
+  return (
+    Math.max(reportedInset, MIN_ANDROID_BOTTOM_INSET) +
+    (isAndroid15Plus ? ANDROID_15_PLUS_EXTRA_PADDING : 0)
+  );
+};
+
 // Custom tab bar that renders MiniPlayer above the default tab bar
 const CustomTabBar = (props: BottomTabBarProps) => {
-  const isAndroid15Plus =
-    Platform.OS === 'android' && Number(Platform.Version) >= 35;
-
-  const insets =
-    Platform.OS === 'android'
-      ? {
-          ...props.insets,
-          bottom:
-            Math.max(props.insets.bottom, MIN_ANDROID_BOTTOM_INSET) +
-            (isAndroid15Plus ? ANDROID_15_PLUS_EXTRA_PADDING : 0),
-        }
-      : props.insets;
+  const insets = {
+    ...props.insets,
+    bottom: getTabBarBottomInset(props.insets.bottom),
+  };
 
   return (
     <View>
@@ -48,6 +56,10 @@ const CustomTabBar = (props: BottomTabBarProps) => {
 };
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
+
+// React Navigation's default is 24 (25 on iPad). One step down to match the
+// smaller labels and give the screens above a little more room
+const TAB_ICON_SIZE = 22;
 
 type TabIconName = keyof typeof Ionicons.glyphMap;
 
@@ -78,18 +90,23 @@ const TAB_ICONS: Record<keyof BottomTabParamList, TabIconConfig> = {
 export const TabNavigator = () => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
+  const safeAreaInsets = useSafeAreaInsets();
+  const tabBarHeight =
+    TAB_BAR_HEIGHT + getTabBarBottomInset(safeAreaInsets.bottom);
   return (
     <Tab.Navigator
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
+        tabBarIcon: ({ focused, color }) => {
           const iconConfig = TAB_ICONS[route.name];
           const iconName = focused ? iconConfig.focused : iconConfig.unfocused;
-          return <Ionicons name={iconName} size={size} color={color} />;
+          return (
+            <Ionicons name={iconName} size={TAB_ICON_SIZE} color={color} />
+          );
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { height: tabBarHeight }],
         tabBarLabelStyle: styles.tabBarLabel,
         headerShown: false,
       })}

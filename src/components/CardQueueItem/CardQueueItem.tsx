@@ -9,7 +9,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { FormattedQueueItem } from '../../screens/QueueScreen/Queue.types';
-import { createStyles } from './CardQueueItem.styles';
+import { createStyles, PLAY_BUTTON_SIZE } from './CardQueueItem.styles';
 import { useThemeColors, useThemedStyles } from '../../hooks';
 
 interface DeleteActionProps {
@@ -64,6 +64,8 @@ const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
   );
 };
 
+const PLAY_BUTTON_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
+
 interface CardQueueItemProps {
   item: FormattedQueueItem;
   drag: () => void;
@@ -108,7 +110,12 @@ export const CardQueueItem = ({
         // This card can't be dragged, so it shouldn't react as if it could
         activeOpacity={item.isCurrentlyPlaying ? 1 : undefined}
       >
-        <View style={styles.queueItemContent}>
+        <View
+          style={[
+            styles.queueItemContent,
+            item.isCurrentlyPlaying && styles.queueItemContentPlaying,
+          ]}
+        >
           <TouchableOpacity
             style={[
               styles.dragHandle,
@@ -136,14 +143,22 @@ export const CardQueueItem = ({
             </View>
           )}
 
-          <View style={styles.queueItemInfo}>
+          <View
+            style={[
+              styles.queueItemInfo,
+              item.isCurrentlyPlaying && styles.queueItemInfoPlaying,
+            ]}
+          >
             <Text style={styles.queueItemTitle} numberOfLines={2}>
               {item.displayTitle}
             </Text>
-            <Text style={styles.queueItemPodcast} numberOfLines={1}>
-              {item.podcastTitle}
-            </Text>
+            {/* Podcast name and duration share one line to keep cards short.
+                The name truncates first, so the duration always shows */}
             <View style={styles.queueItemMeta}>
+              <Text style={styles.queueItemPodcast} numberOfLines={1}>
+                {item.podcastTitle}
+              </Text>
+              <Text style={styles.queueItemSeparator}> · </Text>
               <Text style={styles.queueItemDuration}>
                 {item.formattedDuration}
               </Text>
@@ -155,16 +170,24 @@ export const CardQueueItem = ({
             </View>
           </View>
 
-          <View style={styles.queueItemActions}>
+          <View
+            style={[
+              styles.queueItemActions,
+              item.isCurrentlyPlaying && styles.queueItemActionsPlaying,
+            ]}
+          >
+            {/* No padding of its own: the icon's edge sits on the card's
+                10-point padding, mirroring the drag handle on the left */}
             <TouchableOpacity
-              style={styles.playButton}
               onPress={onPlay}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              // 32-point icon + 12 on each side = a 56-point tap area,
+              // above Apple's 44-point minimum and WCAG 2.2's 24-point one
+              hitSlop={PLAY_BUTTON_HIT_SLOP}
               testID='queue-item-play-button'
             >
               <Ionicons
                 name={isPlaying ? 'pause-circle' : 'play-circle'}
-                size={32}
+                size={PLAY_BUTTON_SIZE}
                 color={colors.primary}
               />
             </TouchableOpacity>
