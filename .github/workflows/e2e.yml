@@ -114,7 +114,9 @@ jobs:
           app="$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)"
           echo "APP_PATH=${app}" >> "${GITHUB_ENV}"
 
-      # The newest iPhone the image has, so the run follows image updates
+      # A standard iPhone ("iPhone 18", "iPhone 18 Pro") from the newest iOS
+      # the image has, so the run follows image updates without landing on an
+      # unusual model. Falls back to the newest iPhone of any kind.
       - name: Start a simulator and install the app
         run: |
           udid="$(xcrun simctl list devices available -j | node -e '
@@ -124,7 +126,10 @@ jobs:
               .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
               .flatMap(([, list]) => list.filter((d) => d.name.startsWith("iPhone")));
             if (!phones.length) process.exit(1);
-            console.log(phones[phones.length - 1].udid);
+            const standard = phones.filter((d) => /^iPhone \d+( Pro)?$/.test(d.name));
+            const phone = (standard.length ? standard : phones).at(-1);
+            console.error(`Using ${phone.name}`);
+            console.log(phone.udid);
           ')"
           xcrun simctl boot "${udid}"
           xcrun simctl bootstatus "${udid}" -b
@@ -160,12 +165,13 @@ jobs:
               const names = (node, out = []) => {
                 const a = (node && node.attributes) || {};
                 const name = a.accessibilityText || a.text;
-                if (name && !/scroll bar|statusbar|^\d+:\d+ [AP]M$/.test(name)) out.push(name);
+                if (name && !/scroll bar|statusbar|^\d+:\d+ [AP]M$/.test(name))
+                  out.push(`${name.slice(0, 60)} @${a.bounds || "?"}`);
                 ((node && node.children) || []).forEach((child) => names(child, out));
                 return out;
               };
               const tree = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-              console.log([...new Set(names(tree.root || tree))].join(" | "));
+              console.log([...new Set(names(tree.root || tree))].join("\n"));
             ' "$file" || true
           done
 
