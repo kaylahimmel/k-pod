@@ -6,20 +6,7 @@
 # so a control without one fails the flow.
 appId: com.anonymous.kpod
 ---
-- launchApp:
-    clearState: true
-    clearKeychain: true
-- extendedWaitUntil:
-    visible: 'Email address'
-    timeout: 60000
-- tapOn: 'Email address'
-- inputText: ${E2E_TEST_EMAIL}
-- tapOn: 'Password'
-- inputText: ${E2E_TEST_PASSWORD}
-# Tapping the heading closes the keyboard (hideKeyboard is unreliable on iOS),
-# so the keyboard can't cover the Sign in button
-- tapOn: 'Welcome back'
-- tapOn: 'Sign in'
+- runFlow: enter-credentials.yaml
 # React Navigation names each tab "<label>, tab, <n> of 4" on iOS
 - extendedWaitUntil:
     visible: 'Library, tab.*'

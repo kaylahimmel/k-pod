@@ -1,0 +1,8 @@
+# Not part of the suite (config.yaml runs only the top-level flows). The e2e
+# workflow runs it after a failure, then prints the screen's element names,
+# to show what the app shows once "Sign in" is tapped.
+appId: com.anonymous.kpod
+---
+- runFlow: ../subflows/enter-credentials.yaml
+- waitForAnimationToEnd:
+    timeout: 15000

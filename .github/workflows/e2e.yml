@@ -130,6 +130,7 @@ jobs:
           echo "${HOME}/.maestro/bin" >> "${GITHUB_PATH}"
 
       - name: Run the Maestro flows
+        id: flows
         env:
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
@@ -139,6 +140,31 @@ jobs:
             -e E2E_TEST_PASSWORD="${E2E_TEST_PASSWORD}" \
             --format junit --output maestro-results/report.xml \
             --test-output-dir maestro-results/output
+
+      # Signs in once more and prints every element's name, ID and text on
+      # the screen that follows, so a failed sign-in can be read from the log.
+      # Secret values are masked in logs, and the password field shows dots.
+      - name: Show the screen after signing in
+        if: failure() && steps.flows.outcome == 'failure'
+        env:
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          maestro --device "${SIMULATOR_UDID}" test .maestro/debug/after-sign-in.yaml \
+            -e E2E_TEST_EMAIL="${E2E_TEST_EMAIL}" \
+            -e E2E_TEST_PASSWORD="${E2E_TEST_PASSWORD}" || true
+          maestro --device "${SIMULATOR_UDID}" hierarchy > hierarchy.json || true
+          node -e '
+            const walk = (node) => {
+              const a = node.attributes || {};
+              const parts = ["accessibilityText", "text", "resource-id", "value"]
+                .filter((key) => a[key])
+                .map((key) => `${key}=${JSON.stringify(a[key])}`);
+              if (parts.length) console.log(parts.join("  "));
+              (node.children || []).forEach(walk);
+            };
+            walk(JSON.parse(require("fs").readFileSync("hierarchy.json", "utf8")));
+          ' || cat hierarchy.json
 
       # Only the screenshots: Maestro's logs list the text each step typed,
       # which includes the test user's password, and artifacts of a public
