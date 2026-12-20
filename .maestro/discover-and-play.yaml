@@ -58,13 +58,7 @@ tags:
     timeout: 15000
 - tapOn: '(.*, )?Play'
 
-# The mini player opens the full player
-- extendedWaitUntil:
-    visible:
-      id: 'mini-player'
-    timeout: 30000
-- tapOn:
-    id: 'mini-player'
+# Playing from the episode page opens the full player
 - extendedWaitUntil:
     visible: 'Pause'
     timeout: 30000
@@ -74,4 +68,16 @@ tags:
 - assertVisible: 'Playback speed .*'
 - tapOn: 'Pause'
 - assertVisible: 'Play'
-- tapOn: 'Close'
+- tapOn: 'Close player'
+
+# The paused episode stays in the mini player, which reopens the full player
+- extendedWaitUntil:
+    visible:
+      id: 'mini-player'
+    timeout: 15000
+- tapOn:
+    id: 'mini-player'
+- extendedWaitUntil:
+    visible: 'Playback position'
+    timeout: 15000
+- tapOn: 'Close player'
