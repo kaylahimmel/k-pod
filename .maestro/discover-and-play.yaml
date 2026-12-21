@@ -1,0 +1,83 @@
+# Finds a podcast on Discover, subscribes, plays an episode and uses the full
+# player's controls by their VoiceOver names. Needs the internet (Apple's
+# podcast search and the show's RSS feed), so it's tagged `network`: skip it
+# with `--exclude-tags network` when offline.
+appId: com.anonymous.kpod
+tags:
+  - accessibility
+  - network
+---
+- runFlow: subflows/sign-in.yaml
+
+- tapOn: 'Discover, tab.*'
+- tapOn: 'Search podcasts'
+- inputText: 'Radiolab'
+- pressKey: Enter
+# A result card's name is its text joined with commas: "Radiolab, WNYC
+# Studios, ...". The comma keeps this from matching the search field itself.
+- extendedWaitUntil:
+    visible: 'Radiolab, .*'
+    timeout: 30000
+- tapOn:
+    text: 'Radiolab, .*'
+    index: 0
+
+# The button's name starts with its icon's glyph, hence the leading ".*"
+- extendedWaitUntil:
+    visible: '.*Subscribe'
+    timeout: 30000
+- tapOn: '.*Subscribe'
+# Subscribing loads the whole feed, then goes back to the search results.
+# The 2-second toast can be gone by the time the feed has loaded, so this
+# waits for the result card instead: its name ends with its subscribe
+# button's, which now reads "Subscribed to Radiolab".
+- extendedWaitUntil:
+    visible: 'Radiolab, .*Subscribed to Radiolab'
+    timeout: 60000
+
+# The podcast is now in the Library
+- tapOn: 'Library, tab.*'
+- extendedWaitUntil:
+    visible: 'Radiolab, .*'
+    timeout: 15000
+- tapOn:
+    text: 'Radiolab, .*'
+    index: 0
+
+# Episode titles change every week, so the first card is found by its test ID
+- scrollUntilVisible:
+    element:
+      id: 'episode-card'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: 'episode-card'
+    index: 0
+- extendedWaitUntil:
+    visible: '(.*, )?Play'
+    timeout: 15000
+- tapOn: '(.*, )?Play'
+
+# Playing from the episode page opens the full player
+- extendedWaitUntil:
+    visible: 'Pause'
+    timeout: 30000
+- assertVisible: 'Playback position'
+- tapOn: 'Skip forward .* seconds'
+- tapOn: 'Skip backward .* seconds'
+- assertVisible: 'Playback speed .*'
+- tapOn: 'Pause'
+- assertVisible: 'Play'
+- tapOn: 'Close player'
+
+# The paused episode stays in the mini player, which reopens the full player
+- extendedWaitUntil:
+    visible:
+      id: 'mini-player'
+    timeout: 15000
+- tapOn:
+    id: 'mini-player'
+- extendedWaitUntil:
+    visible: 'Playback position'
+    timeout: 15000
+- tapOn: 'Close player'

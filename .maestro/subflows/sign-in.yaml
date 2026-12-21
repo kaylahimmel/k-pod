@@ -1,0 +1,13 @@
+# Starts the app with no saved data and signs in as the CI test user.
+# E2E_TEST_EMAIL and E2E_TEST_PASSWORD come from `maestro test -e ...`
+# (the e2e workflow passes the repository secrets of the same names).
+#
+# Every tap finds its target by the name VoiceOver reads (accessibilityLabel),
+# so a control without one fails the flow.
+appId: com.anonymous.kpod
+---
+- runFlow: enter-credentials.yaml
+# React Navigation names each tab "<label>, tab, <n> of 4" on iOS
+- extendedWaitUntil:
+    visible: 'Library, tab.*'
+    timeout: 30000

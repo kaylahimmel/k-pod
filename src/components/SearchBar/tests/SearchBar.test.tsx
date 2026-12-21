@@ -168,4 +168,34 @@ describe('SearchBar', () => {
       expect(getByDisplayValue(specialQuery)).toBeTruthy();
     });
   });
+
+  // VoiceOver reads these names aloud, and the Maestro end-to-end flows
+  // find fields and buttons by them
+  describe('accessibility', () => {
+    it('names the field for Discover', () => {
+      const { getByLabelText } = render(
+        <SearchBar value='' onChangeText={mockOnChangeText} />,
+      );
+      expect(getByLabelText('Search podcasts')).toBeTruthy();
+    });
+
+    it('names the field for Library', () => {
+      const { getByLabelText } = render(
+        <SearchBar
+          value=''
+          onChangeText={mockOnChangeText}
+          isUsedInLibrary={true}
+        />,
+      );
+      expect(getByLabelText('Search library')).toBeTruthy();
+    });
+
+    it('names the clear button', () => {
+      const { getByLabelText } = render(
+        <SearchBar value='radiolab' onChangeText={mockOnChangeText} />,
+      );
+      fireEvent.press(getByLabelText('Clear search'));
+      expect(mockOnChangeText).toHaveBeenCalledWith('');
+    });
+  });
 });

@@ -4,8 +4,8 @@ import { NotificationSettingsScreen } from '../NotificationSettingsScreen';
 
 describe('NotificationSettingsScreen', () => {
   it('should render the view', async () => {
-    const { findByText } = render(<NotificationSettingsScreen />);
+    const { findByLabelText } = render(<NotificationSettingsScreen />);
 
-    expect(await findByText('New episode alerts')).toBeTruthy();
+    expect(await findByLabelText('New episode alerts')).toBeTruthy();
   });
 });

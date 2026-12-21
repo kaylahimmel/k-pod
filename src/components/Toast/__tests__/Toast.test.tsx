@@ -105,4 +105,19 @@ describe('Toast', () => {
   it('uses bottomOffset on screens without a mini player', () => {
     expect(getContainerBottom(42)).toBe(42);
   });
+
+  it('names the close button so VoiceOver can read it', () => {
+    const { getByLabelText } = render(
+      <Toast
+        message='Test message'
+        visible={true}
+        translateY={translateY}
+        opacity={opacity}
+        onDismiss={mockOnDismiss}
+      />,
+    );
+
+    fireEvent.press(getByLabelText('Dismiss'));
+    expect(mockOnDismiss).toHaveBeenCalledTimes(1);
+  });
 });

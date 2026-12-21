@@ -77,6 +77,8 @@ export const MiniPlayer = () => {
       onPress={handlePress}
       activeOpacity={0.9}
       testID='mini-player'
+      accessibilityRole='button'
+      accessibilityHint='Opens the full player'
     >
       <View style={styles.content}>
         {currentPodcast?.artworkUrl ? (
@@ -116,6 +118,8 @@ export const MiniPlayer = () => {
           style={styles.playButton}
           onPress={handlePlayPause}
           testID='mini-player-play-button'
+          accessibilityRole='button'
+          accessibilityLabel={playbackController.isPlaying ? 'Pause' : 'Play'}
         >
           <Ionicons
             name={playbackController.isPlaying ? 'pause' : 'play'}

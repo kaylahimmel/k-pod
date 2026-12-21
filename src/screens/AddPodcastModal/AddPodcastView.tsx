@@ -126,7 +126,14 @@ export const AddPodcastView = ({
   const renderInput = () => (
     <>
       <View style={styles.inputSection}>
-        <Text style={styles.inputLabel}>RSS Feed URL</Text>
+        {/* Hidden from VoiceOver: the field below carries the same name */}
+        <Text
+          style={styles.inputLabel}
+          accessibilityElementsHidden
+          importantForAccessibility='no-hide-descendants'
+        >
+          RSS Feed URL
+        </Text>
         <View
           style={[
             styles.inputContainer,

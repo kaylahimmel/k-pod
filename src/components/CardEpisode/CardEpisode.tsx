@@ -28,6 +28,8 @@ export const CardEpisode = ({
     <TouchableOpacity
       style={[styles.episodeCard, episode.played && styles.episodeCardPlayed]}
       onPress={onPress}
+      accessibilityRole='button'
+      testID='episode-card'
     >
       <View style={styles.episodeContent}>
         <Text
@@ -65,6 +67,8 @@ export const CardEpisode = ({
           style={styles.actionButton}
           onPress={onPlay}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole='button'
+          accessibilityLabel={`Play ${episode.displayTitle}`}
         >
           <Ionicons name='play-circle' size={36} color={colors.primary} />
         </TouchableOpacity>
@@ -73,6 +77,13 @@ export const CardEpisode = ({
           onPress={onAddToQueue}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           disabled={isInQueue}
+          accessibilityRole='button'
+          accessibilityLabel={
+            isInQueue
+              ? `${episode.displayTitle} is in the queue`
+              : `Add ${episode.displayTitle} to the queue`
+          }
+          accessibilityState={{ disabled: isInQueue }}
         >
           <Ionicons
             name={isInQueue ? 'checkmark-circle' : 'add-circle'}

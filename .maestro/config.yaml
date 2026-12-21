@@ -1,0 +1,4 @@
+# Maestro workspace settings. `maestro test .maestro` runs every flow file in
+# this folder (not the ones in subflows/, which other flows call with runFlow).
+flows:
+  - '*'

@@ -193,4 +193,43 @@ describe('CardQueueItem', () => {
 
     expect(mockOnRemove).toHaveBeenCalledTimes(1);
   });
+
+  // VoiceOver reads these names aloud, and the Maestro end-to-end flows
+  // find buttons by them, so an icon-only button needs one
+  describe('accessibility', () => {
+    const renderCard = (isPlaying = false, isCurrentlyPlaying = false) =>
+      render(
+        <CardQueueItem
+          item={createMockFormattedQueueItem({ isCurrentlyPlaying })}
+          drag={mockDrag}
+          isActive={false}
+          onRemove={mockOnRemove}
+          onPlay={mockOnPlay}
+          onPress={mockOnPress}
+          isPlaying={isPlaying}
+        />,
+      );
+    const title = createMockFormattedQueueItem().displayTitle;
+
+    it('names the play button after the episode', () => {
+      expect(renderCard().getByLabelText(`Play ${title}`)).toBeTruthy();
+    });
+
+    it('names the pause button while the episode plays', () => {
+      expect(renderCard(true).getByLabelText(`Pause ${title}`)).toBeTruthy();
+    });
+
+    it('names the swipe-revealed remove button', () => {
+      const { getByLabelText } = renderCard();
+      fireEvent.press(getByLabelText('Remove from queue'));
+      expect(mockOnRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the drag handle, disabled for the playing episode', () => {
+      expect(renderCard().getByLabelText(`Reorder ${title}`)).toBeEnabled();
+      expect(
+        renderCard(false, true).getByLabelText(`Reorder ${title}`),
+      ).toBeDisabled();
+    });
+  });
 });

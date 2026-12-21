@@ -1,0 +1,38 @@
+# Every control on the three signed-out screens has a name VoiceOver can read.
+appId: com.anonymous.kpod
+tags:
+  - accessibility
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: 'Email address'
+    timeout: 60000
+- assertVisible: 'Password'
+- assertVisible: 'Sign in'
+- assertVisible: 'Forgot password'
+
+- tapOn: 'Sign up'
+- extendedWaitUntil:
+    visible: 'Create account'
+    timeout: 10000
+- assertVisible: 'Email address'
+- assertVisible: 'Password'
+- assertVisible: 'Confirm password'
+- tapOn: 'Sign in'
+
+- extendedWaitUntil:
+    visible: 'Forgot password'
+    timeout: 10000
+- tapOn: 'Forgot password'
+- extendedWaitUntil:
+    visible: 'Send reset email'
+    timeout: 10000
+- assertVisible: 'Email address'
+- tapOn:
+    text: 'Back to sign in'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Forgot password'
+    timeout: 10000

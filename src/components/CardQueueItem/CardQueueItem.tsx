@@ -55,6 +55,8 @@ const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
         style={styles.deleteAction}
         onPress={onRemove}
         activeOpacity={0.8}
+        accessibilityRole='button'
+        accessibilityLabel='Remove from queue'
       >
         <Animated.View style={iconStyle}>
           <Ionicons name='trash' size={24} color={colors.onPrimary} />
@@ -124,6 +126,10 @@ export const CardQueueItem = ({
             onLongPress={item.isCurrentlyPlaying ? undefined : drag}
             delayLongPress={0}
             disabled={item.isCurrentlyPlaying}
+            accessibilityRole='button'
+            accessibilityLabel={`Reorder ${item.displayTitle}`}
+            accessibilityHint='Touch and hold, then drag to move'
+            accessibilityState={{ disabled: item.isCurrentlyPlaying }}
           >
             <Ionicons name='menu' size={20} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -184,6 +190,12 @@ export const CardQueueItem = ({
               // above Apple's 44-point minimum and WCAG 2.2's 24-point one
               hitSlop={PLAY_BUTTON_HIT_SLOP}
               testID='queue-item-play-button'
+              accessibilityRole='button'
+              accessibilityLabel={
+                isPlaying
+                  ? `Pause ${item.displayTitle}`
+                  : `Play ${item.displayTitle}`
+              }
             >
               <Ionicons
                 name={isPlaying ? 'pause-circle' : 'play-circle'}

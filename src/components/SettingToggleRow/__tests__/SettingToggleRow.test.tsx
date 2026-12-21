@@ -11,7 +11,7 @@ describe('SettingToggleRow', () => {
   });
 
   it('renders label correctly', () => {
-    const { getByText } = render(
+    const { getByLabelText } = render(
       <SettingToggleRow
         label='Auto-play next episode'
         value={true}
@@ -19,7 +19,7 @@ describe('SettingToggleRow', () => {
       />,
     );
 
-    expect(getByText('Auto-play next episode')).toBeTruthy();
+    expect(getByLabelText('Auto-play next episode')).toBeTruthy();
   });
 
   it('calls onValueChange when switch is toggled', () => {
@@ -100,7 +100,7 @@ describe('SettingToggleRow', () => {
   });
 
   it('renders with different labels', () => {
-    const { getByText } = render(
+    const { getByLabelText } = render(
       <SettingToggleRow
         label='Dark Mode'
         value={true}
@@ -108,6 +108,6 @@ describe('SettingToggleRow', () => {
       />,
     );
 
-    expect(getByText('Dark Mode')).toBeTruthy();
+    expect(getByLabelText('Dark Mode')).toBeTruthy();
   });
 });

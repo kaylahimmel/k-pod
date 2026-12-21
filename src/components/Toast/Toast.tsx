@@ -50,6 +50,8 @@ export const Toast = ({
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={styles.closeButton}
           testID='toast-close-button'
+          accessibilityRole='button'
+          accessibilityLabel='Dismiss'
         >
           <Ionicons name='close' size={20} color={colors.textSecondary} />
         </TouchableOpacity>

@@ -21,7 +21,11 @@ export const DiscoveryPodcastCard = ({
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <TouchableOpacity style={styles.podcastCard} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.podcastCard}
+      onPress={onPress}
+      accessibilityRole='button'
+    >
       <Image
         source={{ uri: podcast.artworkUrl }}
         style={styles.podcastArtwork}
@@ -45,6 +49,13 @@ export const DiscoveryPodcastCard = ({
         style={[styles.subscribeButton, subscribed && styles.subscribedButton]}
         onPress={onSubscribe}
         disabled={subscribed}
+        accessibilityRole='button'
+        accessibilityLabel={
+          subscribed
+            ? `Subscribed to ${podcast.displayTitle}`
+            : `Subscribe to ${podcast.displayTitle}`
+        }
+        accessibilityState={{ disabled: subscribed }}
       >
         {subscribed ? (
           <Ionicons name='checkmark' size={16} color={colors.success} />

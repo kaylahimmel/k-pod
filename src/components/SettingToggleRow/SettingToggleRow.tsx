@@ -20,7 +20,14 @@ export const SettingToggleRow = ({
   const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.container, isLast && styles.containerLast]}>
-      <Text style={styles.label}>{label}</Text>
+      {/* The switch carries the same name, so VoiceOver would read it twice */}
+      <Text
+        style={styles.label}
+        accessibilityElementsHidden
+        importantForAccessibility='no-hide-descendants'
+      >
+        {label}
+      </Text>
       <Switch
         value={value}
         onValueChange={onValueChange}

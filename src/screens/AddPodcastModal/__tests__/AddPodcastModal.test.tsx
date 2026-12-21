@@ -54,7 +54,9 @@ describe('AddPodcastModal', () => {
     it('should display RSS Feed URL input label', () => {
       const { getByText } = renderAddPodcastModal();
 
-      expect(getByText('RSS Feed URL')).toBeTruthy();
+      expect(
+        getByText('RSS Feed URL', { includeHiddenElements: true }),
+      ).toBeTruthy();
     });
 
     it('should display Add Podcast button', () => {
