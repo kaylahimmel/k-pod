@@ -4,7 +4,7 @@
 #
 # Every tap finds its target by the name VoiceOver reads (accessibilityLabel),
 # so a control without one fails the flow.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 ---
 - runFlow: enter-credentials.yaml
 # React Navigation names each tab "<label>, tab, <n> of 4" on iOS

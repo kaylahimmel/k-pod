@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 60
     env:
       # Must match ios.bundleIdentifier in app.json and appId in every flow
-      APP_ID: com.anonymous.kpod
+      APP_ID: dev.bespokebits.kpod
       # Pinned like the actions, so a new Maestro release can't change a run
       MAESTRO_VERSION: 2.14.0
       # Maestro's default wait for its iOS test driver to start is too short

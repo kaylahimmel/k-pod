@@ -1,5 +1,5 @@
 # Every control on the three signed-out screens has a name VoiceOver can read.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 tags:
   - accessibility
 ---

@@ -1,0 +1,30 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 Bespoke Bits LLC",
+    "categories": ["ENTERTAINMENT", "NEWS"],
+    "info": {
+      "en-US": {
+        "title": "K-Pod: Podcast Player",
+        "subtitle": "Subscribe, queue and listen",
+        "promoText": "A simple podcast player that keeps everything on your iPhone. No account, no ads, no tracking.",
+        "description": "K-Pod is a simple, private podcast player.\n\nFIND SHOWS\nSearch Apple's podcast directory, browse what's trending, or paste any RSS feed address to add a show that isn't listed.\n\nBUILD YOUR QUEUE\nAdd episodes to Up Next, drag them into the order you want, and swipe to remove one. When an episode ends, the next one starts on its own.\n\nLISTEN YOUR WAY\nChoose a playback speed from 0.5x to 2x, set how far the skip buttons jump, and pick up right where you left off. Playback keeps going in the background and from the Lock Screen.\n\nKNOW WHAT'S NEW\nTurn on new-episode alerts for every show, or just the ones you care about.\n\nTRACK YOUR LISTENING\nSee your listening history, finished episodes and total time listened.\n\nPRIVATE BY DESIGN\nNo account to create. Your subscriptions, queue, history and settings stay on your iPhone. K-Pod has no ads, analytics or trackers.\n\nLight and dark mode included.",
+        "keywords": [
+          "podcast",
+          "podcasts",
+          "player",
+          "queue",
+          "rss",
+          "episodes",
+          "audio",
+          "listen",
+          "shows",
+          "private"
+        ],
+        "releaseNotes": "First release.",
+        "supportUrl": "https://kaylahimmel.github.io/k-pod/support/",
+        "privacyPolicyUrl": "https://kaylahimmel.github.io/k-pod/privacy/"
+      }
+    }
+  }
+}

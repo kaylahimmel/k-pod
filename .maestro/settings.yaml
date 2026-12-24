@@ -6,7 +6,7 @@
 # tapOn doesn't scroll, and iOS lists rows below the fold too, so a tap on
 # one of those would land on whatever covers that spot: scroll to it first,
 # and let the scroll stop, because a tap on a moving list only stops it.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 tags:
   - accessibility
 ---

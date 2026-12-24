@@ -300,7 +300,7 @@ RootNavigator
 - **One name per control.** A visible label above a field ("Password") or beside a switch ("Dark Mode") is hidden from accessibility (`accessibilityElementsHidden` + `importantForAccessibility='no-hide-descendants'`) because the `TextInput`/`Switch` carries the same `accessibilityLabel`. Otherwise VoiceOver reads it twice and Maestro, whose text matching ignores case, can tap the label instead of the field (this broke sign-in in the first CI run). Query those fields with `getByLabelText`; `getByText(..., { includeHiddenElements: true })` still finds the visible label
 - CI secrets: `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` (a Firebase test user used only by CI) and the six `EXPO_PUBLIC_FIREBASE_*` values (read at bundle time). Forks don't get secrets, so the job skips their pull requests. On failure only Maestro's screenshots are uploaded, because its logs contain the typed password
 - `discover-and-play.yaml` is tagged `network` (it searches Apple's podcast directory and loads a real feed); skip it offline with `--exclude-tags network`
-- `appId` in each flow and `APP_ID` in the workflow are `com.anonymous.kpod`; change all of them with the bundle ID
+- `appId` in each flow and `APP_ID` in the workflow are `dev.bespokebits.kpod`, matching `ios.bundleIdentifier` in `app.json`; change all of them together
 - Run locally: `brew install maestro` (needs Java 17+), `npx expo run:ios --configuration Release`, then `pnpm e2e -e E2E_TEST_EMAIL=you@example.com -e E2E_TEST_PASSWORD=...`. `maestro studio` opens a browser view of the screen's elements and their names, which is the quickest way to write a new step
 
 ### Test Mocks
