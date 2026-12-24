@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { Auth, initializeAuth, getReactNativePersistence } from 'firebase/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
@@ -11,10 +11,22 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+let authInstance: Auth | null = null;
 
-export const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage),
-});
-
-export default app;
+/**
+ * Returns the Firebase Auth instance, starting Firebase on the first call.
+ *
+ * Lazy on purpose: importing this file (which every screen does indirectly,
+ * through the services index) must not start Firebase. With accounts
+ * switched off (see features.ts) a build has no Firebase keys, and
+ * initializeAuth throws auth/invalid-api-key without them
+ */
+export function getFirebaseAuth(): Auth {
+  if (!authInstance) {
+    const app = initializeApp(firebaseConfig);
+    authInstance = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  }
+  return authInstance;
+}

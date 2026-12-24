@@ -24,10 +24,12 @@ export const SettingsView = ({ onNavigate }: SettingsViewProps) => {
       >
         {/* One card holds every row, in this order */}
         <View style={styles.settingsSection}>
-          <SettingAccountHeader
-            initials={viewModel.account.initials}
-            email={viewModel.account.email}
-          />
+          {viewModel.showAccount && (
+            <SettingAccountHeader
+              initials={viewModel.account.initials}
+              email={viewModel.account.email}
+            />
+          )}
           <SettingStatsRow stats={viewModel.listeningStats} />
           <SettingLinkRow
             label='Listening History'
@@ -56,15 +58,24 @@ export const SettingsView = ({ onNavigate }: SettingsViewProps) => {
             label='App Information'
             onPress={() => onNavigate('AppInfo')}
           />
-          <SettingLinkRow
-            label='Change Password'
-            onPress={() => onNavigate('ChangePassword')}
-          />
-          <SettingLinkRow
-            label='Sign Out'
-            onPress={viewModel.handleSignOutPress}
-            destructive
-          />
+          {viewModel.showAccount && (
+            <>
+              <SettingLinkRow
+                label='Change Password'
+                onPress={() => onNavigate('ChangePassword')}
+              />
+              <SettingLinkRow
+                label='Sign Out'
+                onPress={viewModel.handleSignOutPress}
+                destructive
+              />
+              <SettingLinkRow
+                label='Delete Account'
+                onPress={() => onNavigate('DeleteAccount')}
+                destructive
+              />
+            </>
+          )}
           <SettingLinkRow
             label='Reset All Settings'
             onPress={viewModel.handleResetSettings}

@@ -1,7 +1,9 @@
 # Every control on the three signed-out screens has a name VoiceOver can read.
-appId: com.anonymous.kpod
+# Tagged `accounts`: it needs the sign-in wall (see config.yaml).
+appId: dev.bespokebits.kpod
 tags:
   - accessibility
+  - accounts
 ---
 - launchApp:
     clearState: true

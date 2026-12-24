@@ -2,7 +2,7 @@
 # player's controls by their VoiceOver names. Needs the internet (Apple's
 # podcast search and the show's RSS feed), so it's tagged `network`: skip it
 # with `--exclude-tags network` when offline.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 tags:
   - accessibility
   - network

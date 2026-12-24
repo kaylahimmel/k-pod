@@ -5,6 +5,7 @@ import { podcastStore } from '../../stores';
 import { authStore } from '../../stores/authStore';
 import { historyStore } from '../../stores/historyStore';
 import { AuthService, unregisterBackgroundRefresh } from '../../services';
+import { ACCOUNTS_ENABLED } from '../../config/features';
 import { formatAccount, getListeningStats } from './SettingsPresenter';
 import { SettingsViewModelReturn } from './Settings.types';
 
@@ -91,6 +92,9 @@ export const useSettingsViewModel = (): SettingsViewModelReturn => {
   return {
     downloadOnWiFi: settings.downloadOnWiFi,
     isDarkMode,
+    // The account header, Change Password and Sign Out rows only show
+    // while accounts are switched on (config/features.ts)
+    showAccount: ACCOUNTS_ENABLED,
     account,
     listeningStats,
     toast,
