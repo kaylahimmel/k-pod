@@ -587,7 +587,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [ ] Move the episode cache out of AsyncStorage before the Android release (Android 2 MB read limit; iOS has no such limit, so it doesn't block the App Store)
 - [x] add and configure an eas.json
-- [ ] add Firebase keys to EAS (`eas env:create`, production environment)
+- [ ] add the Cognito + sync API values to EAS (`eas env:create`, production and preview): `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL`
 - [ ] get a paid Apple Development account with Bespoke Bits using the <kayla@bespokebits.dev> email
 - [x] get a real bundle ID and update the app.json (`dev.bespokebits.kpod`; still needs registering in the Apple Developer account)
 - [ ] test notifications on physical iPhone once I have a paid Apple Developer account with Bespoke Bits
@@ -598,9 +598,22 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 ### MVP for App Store release
 
-- [ ] swap Google Firebase auth for AWS Cognito auth
-- [ ] add AWS DynamoDB for cloud-hosted storage, rather than fully on-device storage
-- [x] add in-app account deletion (Settings > Delete Account; must also delete cloud data once sync exists)
+- [x] swap Google Firebase auth for AWS Cognito auth (code done; see AWS launch steps below)
+- [x] add AWS DynamoDB for cloud-hosted storage, rather than fully on-device storage (cloud sync: subscriptions, queue, played, history, settings)
+- [x] add in-app account deletion (Settings > Delete Account; deletes cloud data, then the account)
+
+### AWS launch steps (Kayla, on the laptop)
+
+- [ ] install the AWS CLI and sign in (`aws configure sso` or an IAM user's keys), then `aws sts get-caller-identity` to check
+- [ ] `cd backend && pnpm install && pnpm cdk bootstrap` (once per account + region), then `pnpm cdk deploy`
+- [ ] copy the three outputs into `.env` (see `.env.example`) and into EAS env vars
+- [ ] delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter in the AWS console, once deploy works
+- [ ] set an AWS Budget alert (for example $5/month) in the Billing console
+- [ ] make the e2e test user: `backend/scripts/create-test-user.sh <UserPoolId> <email> <password>`; update the `E2E_TEST_*` GitHub secrets; add `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL` secrets; delete the six `EXPO_PUBLIC_FIREBASE_*` secrets
+- [ ] `pnpm prebuild:clean`, then test on a phone: sign up (code email arrives), sign in, subscribe, sign in on a second phone or simulator and see it sync, forgot password, delete account
+- [ ] make the App Review demo account the same way as the test user, and enter it in App Store Connect
+- [ ] App Store privacy label: add "Other User Content" (linked, app functionality); email and user ID stay
+- [ ] later: move Cognito email to Amazon SES before 50 sign-up/reset emails a day; consider syncing playback positions
 - [x] add a real privacy policy URL (`docs/privacy.md`; goes live once GitHub Pages is on)
 
 ### 11.1 Functional Testing

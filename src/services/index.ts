@@ -6,3 +6,5 @@ export * from './NotificationService';
 export * from './RefreshService';
 export * from './RSSService';
 export * from './StorageService';
+export * from './CloudSyncService';
+export * from './SyncApi';

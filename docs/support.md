@@ -22,12 +22,22 @@ paste the show's RSS feed address.
 K-Pod and in iOS Settings. iOS decides when background checks run, so alerts
 can arrive a little after an episode is published.
 
-**I forgot my password.** On the sign-in screen, tap **Forgot password** and
-we'll email you a reset link.
+**I didn't get my verification code.** Check your spam folder for an email
+from no-reply@verificationemail.com, then tap **Send a new code**. Codes
+expire after 24 hours.
+
+**I forgot my password.** On the sign-in screen, tap **Forgot password**,
+enter your email, and we'll email you a 6-digit code. Enter the code and a new
+password in the app.
 
 **How do I delete my account?** In K-Pod, go to **Settings > Delete Account**
-and enter your password.
+and confirm. This deletes your account and your synced library.
 
-**Where's my data?** Your podcasts, queue and history are on your phone only.
-Your account holds just your email address. See the
+**How do I get my podcasts on a new phone?** Install K-Pod and sign in with
+the same email. Your subscriptions, queue, played episodes, history and
+settings sync over within a few seconds; episode lists then load from each
+podcast's feed.
+
+**Where's my data?** Your account and a synced copy of your library are
+stored with Amazon Web Services; your phone keeps its own copy too. See the
 [Privacy Policy](../privacy/).

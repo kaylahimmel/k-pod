@@ -8,8 +8,12 @@ import { LoginViewModelReturn } from './Login.types';
  * ViewModel for the Login screen.
  * Manages form state and calls AuthService.signIn().
  * On success, authStore updates which triggers RootNavigator to show the main app.
+ * An account that never confirmed its email gets a fresh code and goes to
+ * the Confirm Email screen instead.
  */
-export const useLoginViewModel = (): LoginViewModelReturn => {
+export const useLoginViewModel = (
+  onNeedsConfirmation: (email: string) => void,
+): LoginViewModelReturn => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -47,12 +51,14 @@ export const useLoginViewModel = (): LoginViewModelReturn => {
 
     setIsLoading(false);
 
-    if (result.success) {
-      setUser(result.data);
-    } else {
+    if (!result.success) {
       setErrorMessage(result.error);
+    } else if (result.data.status === 'signedIn') {
+      setUser(result.data.user);
+    } else {
+      onNeedsConfirmation(email.trim());
     }
-  }, [email, password, setUser]);
+  }, [email, password, setUser, onNeedsConfirmation]);
 
   return {
     email,

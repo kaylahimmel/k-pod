@@ -101,7 +101,7 @@ export const ChangePasswordView = ({ onSuccess }: ChangePasswordViewProps) => {
                 style={authStyles.input}
                 value={viewModel.newPassword}
                 onChangeText={viewModel.handleNewPasswordChange}
-                placeholder='Min. 6 characters'
+                placeholder='8+ characters, with a number'
                 placeholderTextColor={colors.textSecondary}
                 secureTextEntry
                 returnKeyType='next'

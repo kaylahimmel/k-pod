@@ -9,7 +9,12 @@ import { FullPlayerScreen, AddPodcastModal } from '../screens';
 import { AuthService } from '../services';
 import { ACCOUNTS_ENABLED } from '../config/features';
 import { authStore } from '../stores/authStore';
-import { usePlaybackEvents, useThemeColors, useThemedStyles } from '../hooks';
+import {
+  useCloudSync,
+  usePlaybackEvents,
+  useThemeColors,
+  useThemedStyles,
+} from '../hooks';
 import { ThemeColors } from '../constants';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -35,10 +40,13 @@ export const RootNavigator = () => {
   // callback slots
   usePlaybackEvents();
 
-  // Subscribe to Firebase auth state changes on mount.
-  // The listener fires immediately with the current user, which transitions
+  // Keeps the signed-in person's library in step with the cloud
+  useCloudSync();
+
+  // Subscribe to sign-in changes (Cognito, through Amplify) on mount.
+  // The listener reports the current user straight away, which transitions
   // isLoading from true → false and gates which navigator is rendered.
-  // With accounts switched off (config/features.ts) Firebase never starts
+  // With accounts switched off (config/features.ts) Amplify never starts
   // and the app opens straight to the tabs
   useEffect(() => {
     if (!ACCOUNTS_ENABLED) {

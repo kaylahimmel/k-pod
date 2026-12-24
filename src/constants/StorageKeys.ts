@@ -3,5 +3,6 @@ export const STORAGE_KEYS = {
   QUEUE: '@k-pod/queue',
   SETTINGS: '@k-pod/settings',
   HISTORY: '@k-pod/history',
+  SYNC: '@k-pod/sync',
   PLAYBACK_POSITION_PREFIX: '@k-pod/playback-position/',
 } as const;

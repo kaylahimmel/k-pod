@@ -2,7 +2,6 @@ import React from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -33,35 +32,6 @@ export const DeleteAccountView = () => {
       >
         <View style={authStyles.form}>
           <Text style={styles.explanation}>{DELETE_ACCOUNT_EXPLANATION}</Text>
-
-          {/* Password field */}
-          <View style={authStyles.fieldContainer}>
-            {/* Hidden from VoiceOver: the field below carries the same name */}
-            <Text
-              style={authStyles.label}
-              accessibilityElementsHidden
-              importantForAccessibility='no-hide-descendants'
-            >
-              Password
-            </Text>
-            <View
-              style={[
-                authStyles.inputWrapper,
-                viewModel.errorMessage ? authStyles.inputWrapperError : null,
-              ]}
-            >
-              <TextInput
-                style={authStyles.input}
-                value={viewModel.password}
-                onChangeText={viewModel.handlePasswordChange}
-                placeholder='Enter your password'
-                placeholderTextColor={colors.textSecondary}
-                secureTextEntry
-                returnKeyType='done'
-                accessibilityLabel='Password'
-              />
-            </View>
-          </View>
 
           {/* Inline error */}
           {viewModel.errorMessage ? (

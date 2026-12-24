@@ -1,363 +1,458 @@
-import { AuthService } from '../AuthService';
-
 import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  updatePassword,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  sendPasswordResetEmail,
-  onAuthStateChanged,
+  autoSignIn,
+  confirmResetPassword,
+  confirmSignUp,
   deleteUser,
-} from 'firebase/auth';
-import { getFirebaseAuth } from '../../config/firebase';
+  fetchAuthSession,
+  fetchUserAttributes,
+  getCurrentUser,
+  resendSignUpCode,
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+} from 'aws-amplify/auth';
+import { Hub } from 'aws-amplify/utils';
+import { AuthService } from '../AuthService';
+import { SyncApi } from '../SyncApi';
 
-// Mock the firebase config module before AuthService imports it. One shared
-// object, so a test can set currentUser on it and AuthService sees it
-jest.mock('../../config/firebase', () => {
-  const mockAuth = { currentUser: null };
-  return { getFirebaseAuth: () => mockAuth };
-});
-const auth = getFirebaseAuth();
-
-// Mock all firebase/auth functions used by AuthService
-jest.mock('firebase/auth', () => ({
-  createUserWithEmailAndPassword: jest.fn(),
-  signInWithEmailAndPassword: jest.fn(),
-  signOut: jest.fn(),
-  updatePassword: jest.fn(),
-  reauthenticateWithCredential: jest.fn(),
-  EmailAuthProvider: {
-    credential: jest.fn(),
+// Toggled per test: '' means "no sync API configured"
+const mockSyncConfig = { SYNC_API_URL: 'https://sync.example.com' };
+jest.mock('../../config/sync', () => ({
+  get SYNC_API_URL() {
+    return mockSyncConfig.SYNC_API_URL;
   },
-  sendPasswordResetEmail: jest.fn(),
-  onAuthStateChanged: jest.fn(),
-  deleteUser: jest.fn(),
+  CLOUD_SYNC_ENABLED: false,
 }));
 
-const mockFirebaseUser = {
-  uid: 'firebase-uid-123',
-  email: 'test@example.com',
-};
+jest.mock('../SyncApi', () => ({
+  SyncApi: { deleteMe: jest.fn() },
+}));
 
-const expectedMappedUser = {
-  id: 'firebase-uid-123',
+/** Amplify throws errors whose `name` is Cognito's exception name */
+const cognitoError = (name: string) => Object.assign(new Error(name), { name });
+
+const expectedUser = {
+  id: 'cognito-sub-123',
   email: 'test@example.com',
   preferences: { theme: 'light', notifications: true },
 };
 
+function signedInAs(email = 'test@example.com') {
+  (getCurrentUser as jest.Mock).mockResolvedValue({
+    userId: 'cognito-sub-123',
+    username: 'cognito-sub-123',
+    signInDetails: { loginId: email },
+  });
+  (fetchUserAttributes as jest.Mock).mockResolvedValue({ email });
+}
+
 describe('AuthService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSyncConfig.SYNC_API_URL = 'https://sync.example.com';
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   describe('signUp', () => {
-    it('should return success with mapped user on successful sign up', async () => {
-      (createUserWithEmailAndPassword as jest.Mock).mockResolvedValue({
-        user: mockFirebaseUser,
+    it('asks for the emailed code when Cognito needs it', async () => {
+      (signUp as jest.Mock).mockResolvedValue({
+        isSignUpComplete: false,
+        nextStep: { signUpStep: 'CONFIRM_SIGN_UP' },
       });
 
-      const result = await AuthService.signUp(
+      const result = await AuthService.signUp('test@example.com', 'password1');
+
+      expect(result).toEqual({ success: true, data: 'confirmEmail' });
+      expect(signUp).toHaveBeenCalledWith({
+        username: 'test@example.com',
+        password: 'password1',
+        options: {
+          userAttributes: { email: 'test@example.com' },
+          autoSignIn: true,
+        },
+      });
+    });
+
+    it('explains a taken email', async () => {
+      (signUp as jest.Mock).mockRejectedValue(
+        cognitoError('UsernameExistsException'),
+      );
+      const result = await AuthService.signUp('test@example.com', 'password1');
+      expect(result).toEqual({
+        success: false,
+        error: 'An account with this email already exists.',
+      });
+    });
+
+    it('explains the password rules', async () => {
+      (signUp as jest.Mock).mockRejectedValue(
+        cognitoError('InvalidPasswordException'),
+      );
+      const result = await AuthService.signUp('test@example.com', 'short');
+      expect(result).toMatchObject({
+        success: false,
+        error: expect.stringContaining('8 characters'),
+      });
+    });
+  });
+
+  describe('confirmSignUp', () => {
+    it('finishes the automatic sign-in and returns the user', async () => {
+      (confirmSignUp as jest.Mock).mockResolvedValue({
+        nextStep: { signUpStep: 'COMPLETE_AUTO_SIGN_IN' },
+      });
+      (autoSignIn as jest.Mock).mockResolvedValue({ isSignedIn: true });
+      signedInAs();
+
+      const result = await AuthService.confirmSignUp(
         'test@example.com',
-        'password123',
+        ' 123456 ',
       );
 
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toEqual(expectedMappedUser);
-      }
+      expect(confirmSignUp).toHaveBeenCalledWith({
+        username: 'test@example.com',
+        confirmationCode: '123456',
+      });
+      expect(result).toEqual({ success: true, data: expectedUser });
     });
 
-    it('should return failure with user-friendly message on email-already-in-use', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/email-already-in-use',
+    it('returns no user when the person has to sign in by hand', async () => {
+      (confirmSignUp as jest.Mock).mockResolvedValue({
+        nextStep: { signUpStep: 'DONE' },
       });
-      (createUserWithEmailAndPassword as jest.Mock).mockRejectedValue(error);
-
-      const result = await AuthService.signUp('taken@example.com', 'password');
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe('An account with this email already exists.');
-      }
+      expect(
+        await AuthService.confirmSignUp('test@example.com', '123456'),
+      ).toEqual({
+        success: true,
+        data: null,
+      });
+      expect(autoSignIn).not.toHaveBeenCalled();
     });
 
-    it('should return failure with message for weak password', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/weak-password',
+    it('returns no user when the automatic sign-in fails', async () => {
+      (confirmSignUp as jest.Mock).mockResolvedValue({
+        nextStep: { signUpStep: 'COMPLETE_AUTO_SIGN_IN' },
       });
-      (createUserWithEmailAndPassword as jest.Mock).mockRejectedValue(error);
+      (autoSignIn as jest.Mock).mockRejectedValue(
+        new Error('no stored password'),
+      );
+      expect(
+        await AuthService.confirmSignUp('test@example.com', '123456'),
+      ).toEqual({
+        success: true,
+        data: null,
+      });
+    });
 
-      const result = await AuthService.signUp('test@example.com', '123');
+    it('explains a wrong code', async () => {
+      (confirmSignUp as jest.Mock).mockRejectedValue(
+        cognitoError('CodeMismatchException'),
+      );
+      const result = await AuthService.confirmSignUp(
+        'test@example.com',
+        '000000',
+      );
+      expect(result).toMatchObject({
+        success: false,
+        error: expect.stringContaining("doesn't match"),
+      });
+    });
+  });
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe('Password must be at least 6 characters.');
-      }
+  describe('resendSignUpCode', () => {
+    it('asks Cognito for a new code', async () => {
+      (resendSignUpCode as jest.Mock).mockResolvedValue({});
+      expect(await AuthService.resendSignUpCode('test@example.com')).toEqual({
+        success: true,
+        data: undefined,
+      });
+      expect(resendSignUpCode).toHaveBeenCalledWith({
+        username: 'test@example.com',
+      });
     });
   });
 
   describe('signIn', () => {
-    it('should return success with mapped user on successful sign in', async () => {
-      (signInWithEmailAndPassword as jest.Mock).mockResolvedValue({
-        user: mockFirebaseUser,
+    it('returns the signed-in user', async () => {
+      (signIn as jest.Mock).mockResolvedValue({
+        isSignedIn: true,
+        nextStep: { signInStep: 'DONE' },
       });
+      signedInAs();
 
-      const result = await AuthService.signIn(
-        'test@example.com',
-        'password123',
-      );
+      const result = await AuthService.signIn('test@example.com', 'password1');
 
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toEqual(expectedMappedUser);
-      }
-    });
-
-    it('should return failure with message for invalid credentials', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/invalid-credential',
-      });
-      (signInWithEmailAndPassword as jest.Mock).mockRejectedValue(error);
-
-      const result = await AuthService.signIn(
-        'test@example.com',
-        'wrongpassword',
-      );
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe('Incorrect email or password.');
-      }
-    });
-
-    it('should return failure for network errors', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/network-request-failed',
-      });
-      (signInWithEmailAndPassword as jest.Mock).mockRejectedValue(error);
-
-      const result = await AuthService.signIn('test@example.com', 'password');
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe(
-          'Network error. Please check your connection.',
-        );
-      }
-    });
-  });
-
-  describe('signOut', () => {
-    it('should return success on successful sign out', async () => {
-      (signOut as jest.Mock).mockResolvedValue(undefined);
-
-      const result = await AuthService.signOut();
-
-      expect(result.success).toBe(true);
-    });
-
-    it('should return failure if sign out throws', async () => {
-      (signOut as jest.Mock).mockRejectedValue(new Error('network error'));
-
-      const result = await AuthService.signOut();
-
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe('changePassword', () => {
-    it('should reauthenticate and update password on success', async () => {
-      const mockCredential = { providerId: 'password' };
-      (EmailAuthProvider.credential as jest.Mock).mockReturnValue(
-        mockCredential,
-      );
-      (reauthenticateWithCredential as jest.Mock).mockResolvedValue(undefined);
-      (updatePassword as jest.Mock).mockResolvedValue(undefined);
-
-      // Set up a currentUser on auth
-      Object.defineProperty(auth, 'currentUser', {
-        value: { ...mockFirebaseUser },
-        writable: true,
-        configurable: true,
-      });
-
-      const result = await AuthService.changePassword('oldPass', 'newPass123');
-
-      expect(reauthenticateWithCredential).toHaveBeenCalled();
-      expect(updatePassword).toHaveBeenCalled();
-      expect(result.success).toBe(true);
-    });
-
-    it('should return failure when no user is authenticated', async () => {
-      Object.defineProperty(auth, 'currentUser', {
-        value: null,
-        writable: true,
-        configurable: true,
-      });
-
-      const result = await AuthService.changePassword('oldPass', 'newPass');
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe('No authenticated user found.');
-      }
-    });
-
-    it('should return failure with requires-recent-login message', async () => {
-      Object.defineProperty(auth, 'currentUser', {
-        value: { ...mockFirebaseUser },
-        writable: true,
-        configurable: true,
-      });
-
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/requires-recent-login',
-      });
-      (reauthenticateWithCredential as jest.Mock).mockRejectedValue(error);
-
-      const result = await AuthService.changePassword(
-        'wrongOldPass',
-        'newPass',
-      );
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe(
-          'Please sign in again before changing your password.',
-        );
-      }
-    });
-  });
-
-  describe('deleteAccount', () => {
-    const signInMockUser = () =>
-      Object.defineProperty(auth, 'currentUser', {
-        value: { ...mockFirebaseUser },
-        writable: true,
-        configurable: true,
-      });
-
-    it('should re-authenticate with the password, then delete the user', async () => {
-      const mockCredential = { providerId: 'password' };
-      (EmailAuthProvider.credential as jest.Mock).mockReturnValue(
-        mockCredential,
-      );
-      (reauthenticateWithCredential as jest.Mock).mockResolvedValue(undefined);
-      (deleteUser as jest.Mock).mockResolvedValue(undefined);
-      signInMockUser();
-
-      const result = await AuthService.deleteAccount('myPassword');
-
-      expect(EmailAuthProvider.credential).toHaveBeenCalledWith(
-        'test@example.com',
-        'myPassword',
-      );
-      expect(reauthenticateWithCredential).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: 'firebase-uid-123' }),
-        mockCredential,
-      );
-      expect(deleteUser).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: 'firebase-uid-123' }),
-      );
-      expect(result.success).toBe(true);
-    });
-
-    it('should not delete anything when the password is wrong', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/invalid-credential',
-      });
-      (reauthenticateWithCredential as jest.Mock).mockRejectedValue(error);
-      signInMockUser();
-
-      const result = await AuthService.deleteAccount('wrongPassword');
-
-      expect(deleteUser).not.toHaveBeenCalled();
       expect(result).toEqual({
+        success: true,
+        data: { status: 'signedIn', user: expectedUser },
+      });
+    });
+
+    it('sends a fresh code to an account that never confirmed its email', async () => {
+      (signIn as jest.Mock).mockResolvedValue({
+        isSignedIn: false,
+        nextStep: { signInStep: 'CONFIRM_SIGN_UP' },
+      });
+      (resendSignUpCode as jest.Mock).mockResolvedValue({});
+
+      const result = await AuthService.signIn('test@example.com', 'password1');
+
+      expect(result).toEqual({
+        success: true,
+        data: { status: 'confirmEmail' },
+      });
+      expect(resendSignUpCode).toHaveBeenCalledWith({
+        username: 'test@example.com',
+      });
+    });
+
+    it('gives one message for a wrong password or unknown email', async () => {
+      (signIn as jest.Mock).mockRejectedValue(
+        cognitoError('NotAuthorizedException'),
+      );
+      expect(await AuthService.signIn('test@example.com', 'nope')).toEqual({
         success: false,
         error: 'Incorrect email or password.',
       });
     });
 
-    it('should return failure when no user is signed in', async () => {
-      Object.defineProperty(auth, 'currentUser', {
-        value: null,
-        writable: true,
-        configurable: true,
+    it('fails on a sign-in step the app does not support', async () => {
+      (signIn as jest.Mock).mockResolvedValue({
+        isSignedIn: false,
+        nextStep: { signInStep: 'CONFIRM_SIGN_IN_WITH_TOTP_CODE' },
       });
-
-      const result = await AuthService.deleteAccount('myPassword');
-
-      expect(deleteUser).not.toHaveBeenCalled();
-      expect(result).toEqual({
+      expect(
+        await AuthService.signIn('test@example.com', 'password1'),
+      ).toMatchObject({
         success: false,
-        error: 'No authenticated user found.',
       });
     });
-  });
 
-  describe('sendPasswordResetEmail', () => {
-    it('should return success when email is sent', async () => {
-      (sendPasswordResetEmail as jest.Mock).mockResolvedValue(undefined);
-
-      const result =
-        await AuthService.sendPasswordResetEmail('test@example.com');
-
-      expect(result.success).toBe(true);
-    });
-
-    it('should return failure when user is not found', async () => {
-      const error = Object.assign(new Error('Firebase error'), {
-        code: 'auth/user-not-found',
+    it('keeps the typed email when attributes cannot load offline', async () => {
+      (signIn as jest.Mock).mockResolvedValue({
+        isSignedIn: true,
+        nextStep: { signInStep: 'DONE' },
       });
-      (sendPasswordResetEmail as jest.Mock).mockRejectedValue(error);
-
-      const result = await AuthService.sendPasswordResetEmail(
-        'unknown@example.com',
+      signedInAs('typed@example.com');
+      (fetchUserAttributes as jest.Mock).mockRejectedValue(
+        cognitoError('NetworkError'),
       );
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe('Incorrect email or password.');
-      }
+      const result = await AuthService.signIn('typed@example.com', 'password1');
+
+      expect(result).toMatchObject({
+        data: { user: { email: 'typed@example.com' } },
+      });
     });
   });
 
-  describe('getCurrentUser', () => {
-    it('should return null when no user is signed in', () => {
-      Object.defineProperty(auth, 'currentUser', {
-        value: null,
-        writable: true,
-        configurable: true,
+  describe('signOut', () => {
+    it('signs out through Amplify', async () => {
+      (signOut as jest.Mock).mockResolvedValue(undefined);
+      expect(await AuthService.signOut()).toEqual({
+        success: true,
+        data: undefined,
       });
+    });
+  });
 
-      expect(AuthService.getCurrentUser()).toBeNull();
+  describe('changePassword', () => {
+    it('sends the old and new passwords to Cognito', async () => {
+      (updatePassword as jest.Mock).mockResolvedValue(undefined);
+      expect(
+        await AuthService.changePassword('old-pass1', 'new-pass1'),
+      ).toEqual({
+        success: true,
+        data: undefined,
+      });
+      expect(updatePassword).toHaveBeenCalledWith({
+        oldPassword: 'old-pass1',
+        newPassword: 'new-pass1',
+      });
     });
 
-    it('should return mapped user when a user is signed in', () => {
-      Object.defineProperty(auth, 'currentUser', {
-        value: mockFirebaseUser,
-        writable: true,
-        configurable: true,
+    it('says when the current password is wrong', async () => {
+      (updatePassword as jest.Mock).mockRejectedValue(
+        cognitoError('NotAuthorizedException'),
+      );
+      expect(await AuthService.changePassword('wrong', 'new-pass1')).toEqual({
+        success: false,
+        error: 'Your current password is incorrect.',
+      });
+    });
+  });
+
+  describe('deleteAccount', () => {
+    it('deletes through the sync API, then clears the saved sign-in', async () => {
+      (fetchAuthSession as jest.Mock).mockResolvedValue({
+        tokens: { accessToken: { toString: () => 'access-token' } },
+      });
+      (SyncApi.deleteMe as jest.Mock).mockResolvedValue({
+        success: true,
+        data: undefined,
+      });
+      (signOut as jest.Mock).mockRejectedValue(
+        new Error('token already revoked'),
+      );
+
+      const result = await AuthService.deleteAccount();
+
+      expect(SyncApi.deleteMe).toHaveBeenCalledWith('access-token');
+      expect(signOut).toHaveBeenCalled();
+      expect(deleteUser).not.toHaveBeenCalled();
+      expect(result).toEqual({ success: true, data: undefined });
+    });
+
+    it('keeps the person signed in when the API delete fails', async () => {
+      (fetchAuthSession as jest.Mock).mockResolvedValue({
+        tokens: { accessToken: { toString: () => 'access-token' } },
+      });
+      (SyncApi.deleteMe as jest.Mock).mockResolvedValue({
+        success: false,
+        error: 'try again',
       });
 
-      const user = AuthService.getCurrentUser();
+      const result = await AuthService.deleteAccount();
 
-      expect(user).toEqual(expectedMappedUser);
+      expect(result).toEqual({ success: false, error: 'try again' });
+      expect(signOut).not.toHaveBeenCalled();
+    });
+
+    it('asks to sign in again when there is no token', async () => {
+      (fetchAuthSession as jest.Mock).mockResolvedValue({ tokens: undefined });
+      const result = await AuthService.deleteAccount();
+      expect(result).toMatchObject({ success: false });
+      expect(SyncApi.deleteMe).not.toHaveBeenCalled();
+    });
+
+    it('deletes just the Cognito user when no sync API is configured', async () => {
+      mockSyncConfig.SYNC_API_URL = '';
+      (deleteUser as jest.Mock).mockResolvedValue(undefined);
+
+      expect(await AuthService.deleteAccount()).toEqual({
+        success: true,
+        data: undefined,
+      });
+      expect(deleteUser).toHaveBeenCalled();
+      expect(SyncApi.deleteMe).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('password reset', () => {
+    it('asks Cognito to email a code', async () => {
+      (resetPassword as jest.Mock).mockResolvedValue({});
+      expect(
+        await AuthService.requestPasswordReset('test@example.com'),
+      ).toEqual({
+        success: true,
+        data: undefined,
+      });
+      expect(resetPassword).toHaveBeenCalledWith({
+        username: 'test@example.com',
+      });
+    });
+
+    it('sends the code with the new password', async () => {
+      (confirmResetPassword as jest.Mock).mockResolvedValue(undefined);
+      await AuthService.confirmPasswordReset(
+        'test@example.com',
+        ' 123456',
+        'new-pass1',
+      );
+      expect(confirmResetPassword).toHaveBeenCalledWith({
+        username: 'test@example.com',
+        confirmationCode: '123456',
+        newPassword: 'new-pass1',
+      });
+    });
+
+    it('explains an expired code', async () => {
+      (confirmResetPassword as jest.Mock).mockRejectedValue(
+        cognitoError('ExpiredCodeException'),
+      );
+      const result = await AuthService.confirmPasswordReset(
+        'test@example.com',
+        '123456',
+        'new-pass1',
+      );
+      expect(result).toMatchObject({
+        success: false,
+        error: expect.stringContaining('expired'),
+      });
+    });
+  });
+
+  describe('getAccessToken', () => {
+    it('returns the access token as a string', async () => {
+      (fetchAuthSession as jest.Mock).mockResolvedValue({
+        tokens: { accessToken: { toString: () => 'abc' } },
+      });
+      expect(await AuthService.getAccessToken()).toBe('abc');
+    });
+
+    it('returns null when the session cannot load', async () => {
+      (fetchAuthSession as jest.Mock).mockRejectedValue(new Error('offline'));
+      expect(await AuthService.getAccessToken()).toBeNull();
     });
   });
 
   describe('onAuthStateChanged', () => {
-    it('should subscribe to auth state changes and return an unsubscribe function', () => {
-      const mockUnsubscribe = jest.fn();
-      (onAuthStateChanged as jest.Mock).mockReturnValue(mockUnsubscribe);
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+    it('reports the current user straight away', async () => {
+      signedInAs();
+      const callback = jest.fn();
+      AuthService.onAuthStateChanged(callback);
+      await flush();
+      expect(callback).toHaveBeenCalledWith(expectedUser);
+    });
+
+    it('reports null when nobody is signed in', async () => {
+      (getCurrentUser as jest.Mock).mockRejectedValue(new Error('none'));
+      const callback = jest.fn();
+      AuthService.onAuthStateChanged(callback);
+      await flush();
+      expect(callback).toHaveBeenCalledWith(null);
+    });
+
+    it('reports sign-in and sign-out events from Amplify Hub', async () => {
+      (getCurrentUser as jest.Mock).mockRejectedValue(new Error('none'));
+      const callback = jest.fn();
+      AuthService.onAuthStateChanged(callback);
+      const listener = (Hub.listen as jest.Mock).mock.calls[0][1];
+      await flush();
+
+      signedInAs();
+      listener({ payload: { event: 'signedIn' } });
+      await flush();
+      expect(callback).toHaveBeenLastCalledWith(expectedUser);
+
+      listener({ payload: { event: 'signedOut' } });
+      expect(callback).toHaveBeenLastCalledWith(null);
+    });
+
+    it('stays signed in when a token refresh fails (for example offline)', async () => {
+      signedInAs();
+      const callback = jest.fn();
+      AuthService.onAuthStateChanged(callback);
+      const listener = (Hub.listen as jest.Mock).mock.calls[0][1];
+      await flush();
+      listener({ payload: { event: 'tokenRefresh_failure' } });
+      expect(callback).not.toHaveBeenCalledWith(null);
+    });
+
+    it('stops calling back after unsubscribe', async () => {
+      const stopListening = jest.fn();
+      (Hub.listen as jest.Mock).mockReturnValueOnce(stopListening);
+      signedInAs();
       const callback = jest.fn();
       const unsubscribe = AuthService.onAuthStateChanged(callback);
-
-      expect(onAuthStateChanged).toHaveBeenCalled();
-      expect(typeof unsubscribe).toBe('function');
+      unsubscribe();
+      await flush();
+      expect(callback).not.toHaveBeenCalled();
+      expect(stopListening).toHaveBeenCalled();
     });
   });
 });

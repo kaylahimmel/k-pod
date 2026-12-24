@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { AuthService } from '../../services';
-import { useAuthStore } from '../../hooks';
 import {
   validateEmail,
   validatePassword,
@@ -11,16 +10,18 @@ import { SignUpViewModelReturn } from './SignUp.types';
 /**
  * ViewModel for the Sign Up screen.
  * Manages form state and calls AuthService.signUp().
- * On success, authStore updates which triggers RootNavigator to show the main app.
+ * Cognito then emails a 6-digit code, so success moves to the Confirm Email
+ * screen. (If a pool ever skips confirmation, Amplify signs in by itself and
+ * RootNavigator's auth listener shows the main app.)
  */
-export const useSignUpViewModel = (): SignUpViewModelReturn => {
+export const useSignUpViewModel = (
+  onNeedsConfirmation: (email: string) => void,
+): SignUpViewModelReturn => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  const { setUser } = useAuthStore();
 
   const handleEmailChange = useCallback((text: string) => {
     setEmail(text);
@@ -62,12 +63,12 @@ export const useSignUpViewModel = (): SignUpViewModelReturn => {
 
     setIsLoading(false);
 
-    if (result.success) {
-      setUser(result.data);
-    } else {
+    if (!result.success) {
       setErrorMessage(result.error);
+    } else if (result.data === 'confirmEmail') {
+      onNeedsConfirmation(email.trim());
     }
-  }, [email, password, confirmPassword, setUser]);
+  }, [email, password, confirmPassword, onNeedsConfirmation]);
 
   return {
     email,

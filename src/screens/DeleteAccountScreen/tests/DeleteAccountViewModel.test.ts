@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react-native';
 import { Alert, AlertButton } from 'react-native';
 import { useDeleteAccountViewModel } from '../DeleteAccountViewModel';
 import { AuthService } from '../../../services';
+import { authStore } from '../../../stores/authStore';
 
 jest.mock('../../../services', () => ({
   AuthService: {
@@ -20,44 +21,27 @@ const confirmDelete = async () => {
   });
 };
 
+const signedInUser = {
+  id: 'user-1',
+  email: 'test@example.com',
+  preferences: { theme: 'light' as const, notifications: true },
+};
+
 describe('useDeleteAccountViewModel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    authStore.getState().setUser(signedInUser);
   });
 
-  it('should start with an empty field, no error and not loading', () => {
+  it('should start with no error and not loading', () => {
     const { result } = renderHook(() => useDeleteAccountViewModel());
 
-    expect(result.current.password).toBe('');
     expect(result.current.errorMessage).toBeNull();
     expect(result.current.isLoading).toBe(false);
   });
 
-  it('should show an error and not ask to confirm when the password is empty', () => {
-    const { result } = renderHook(() => useDeleteAccountViewModel());
-
-    act(() => result.current.handleDeletePress());
-
-    expect(result.current.errorMessage).toBe(
-      'Enter your password to delete your account.',
-    );
-    expect(alertSpy).not.toHaveBeenCalled();
-    expect(AuthService.deleteAccount).not.toHaveBeenCalled();
-  });
-
-  it('should clear the error when the password changes', () => {
-    const { result } = renderHook(() => useDeleteAccountViewModel());
-    act(() => result.current.handleDeletePress());
-
-    act(() => result.current.handlePasswordChange('secret1'));
-
-    expect(result.current.password).toBe('secret1');
-    expect(result.current.errorMessage).toBeNull();
-  });
-
   it('should ask to confirm before deleting anything', () => {
     const { result } = renderHook(() => useDeleteAccountViewModel());
-    act(() => result.current.handlePasswordChange('secret1'));
 
     act(() => result.current.handleDeletePress());
 
@@ -72,33 +56,34 @@ describe('useDeleteAccountViewModel', () => {
     expect(AuthService.deleteAccount).not.toHaveBeenCalled();
   });
 
-  it('should delete the account with the typed password once confirmed', async () => {
+  it('should delete the account and sign out once confirmed', async () => {
     (AuthService.deleteAccount as jest.Mock).mockResolvedValue({
       success: true,
       data: undefined,
     });
     const { result } = renderHook(() => useDeleteAccountViewModel());
-    act(() => result.current.handlePasswordChange('secret1'));
     act(() => result.current.handleDeletePress());
 
     await confirmDelete();
 
-    expect(AuthService.deleteAccount).toHaveBeenCalledWith('secret1');
-    expect(result.current.errorMessage).toBeNull();
+    expect(AuthService.deleteAccount).toHaveBeenCalledWith();
+    expect(authStore.getState().isAuthenticated).toBe(false);
   });
 
-  it('should show the error and stop loading when the delete fails', async () => {
+  it('should show the error, stop loading and stay signed in when the delete fails', async () => {
     (AuthService.deleteAccount as jest.Mock).mockResolvedValue({
       success: false,
-      error: 'Incorrect email or password.',
+      error: "Your account couldn't be deleted. Please try again.",
     });
     const { result } = renderHook(() => useDeleteAccountViewModel());
-    act(() => result.current.handlePasswordChange('wrong'));
     act(() => result.current.handleDeletePress());
 
     await confirmDelete();
 
-    expect(result.current.errorMessage).toBe('Incorrect email or password.');
+    expect(result.current.errorMessage).toBe(
+      "Your account couldn't be deleted. Please try again.",
+    );
     expect(result.current.isLoading).toBe(false);
+    expect(authStore.getState().isAuthenticated).toBe(true);
   });
 });
