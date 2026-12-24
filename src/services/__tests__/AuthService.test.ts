@@ -10,14 +10,15 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged,
 } from 'firebase/auth';
-import { auth } from '../../config/firebase';
+import { getFirebaseAuth } from '../../config/firebase';
 
-// Mock the firebase config module before AuthService imports it
-jest.mock('../../config/firebase', () => ({
-  auth: {
-    currentUser: null,
-  },
-}));
+// Mock the firebase config module before AuthService imports it. One shared
+// object, so a test can set currentUser on it and AuthService sees it
+jest.mock('../../config/firebase', () => {
+  const mockAuth = { currentUser: null };
+  return { getFirebaseAuth: () => mockAuth };
+});
+const auth = getFirebaseAuth();
 
 // Mock all firebase/auth functions used by AuthService
 jest.mock('firebase/auth', () => ({

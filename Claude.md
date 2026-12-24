@@ -316,6 +316,17 @@ RootNavigator
 - Async `useEffect` state updates (e.g., loading user data) will produce non-blocking `act()` warnings; use `waitFor()` in tests that assert on post-effect state
 - `usePlaybackController` is the central hub for all audio playback and history tracking — detailed playback tests live in `src/hooks/__tests__/usePlaybackController.test.ts`
 
+## Release (App Store)
+
+- **Builds** go through EAS Build (`eas.json`). `production` makes the App Store build; `preview` makes an internal build for registered devices. Build numbers live on EAS (`cli.appVersionSource: "remote"`) and go up on every production build, so `ios.buildNumber` isn't in `app.json`. Bump `version` in `app.json` for each App Store release
+- **Bundle ID** is `dev.bespokebits.kpod` (iOS and Android). It's permanent once the app exists in App Store Connect. Maestro's `appId` and the e2e workflow's `APP_ID` must match it
+- **Accounts are off** for the first release (`ACCOUNTS_ENABLED` in `src/config/features.ts`): the app opens straight to the tabs and Settings hides the account rows. Apple rejects a sign-in wall in front of on-device data (guideline 5.1.1(v)). Before turning accounts back on: add in-app account deletion (also 5.1.1(v)), add the six `EXPO_PUBLIC_FIREBASE_*` values to EAS environment variables (`eas env:create`), update the privacy policy and the App Store privacy label, and remove `accounts` from `excludeTags` in `.maestro/config.yaml`
+- **Firebase starts lazily** (`getFirebaseAuth()` in `src/config/firebase.ts`). Don't initialize it at import time: without keys `initializeAuth` throws and the app crashes at launch
+- **Privacy manifest** is `ios.privacyManifests` in `app.json`. It lists the "required reason" APIs from React Native, AsyncStorage and the Expo modules (their own `PrivacyInfo.xcprivacy` files under `node_modules/*/ios`). After adding a native dependency, check its `PrivacyInfo.xcprivacy` and copy any new reasons in. `NSPrivacyCollectedDataTypes` is empty because nothing leaves the phone; change it, the privacy policy and the App Store label together
+- **No microphone**: `expo-audio`'s plugin options (`microphonePermission: false`, `recordAudioAndroid: false`) keep the microphone usage text and `RECORD_AUDIO` out of the build. Apple asks about any permission string an app ships
+- **Store listing** text is `store.config.json`, uploaded with `eas metadata:push` (and pulled back with `eas metadata:pull`). Reviewer contact details are entered in App Store Connect, not committed
+- **Public pages** (privacy policy, terms, support) are Markdown in `docs/`, served by GitHub Pages at `https://kaylahimmel.github.io/k-pod/`. Settings > Legal and `store.config.json` link them. The contact email is `contact_email` in `docs/_config.yml`
+
 ## Common Commands
 
 ```bash

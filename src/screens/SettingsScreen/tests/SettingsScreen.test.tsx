@@ -9,6 +9,9 @@ import {
 } from '../../../__mocks__';
 import { DARK_COLORS, LIGHT_COLORS } from '../../../constants';
 
+// Switched on so the Change Password row exists to navigate from
+jest.mock('../../../config/features', () => ({ ACCOUNTS_ENABLED: true }));
+
 const mockNavigationFns = createMockNavigation();
 const mockNavigation = mockNavigationFns as unknown as Parameters<
   typeof SettingsScreen

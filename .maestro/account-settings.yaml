@@ -1,0 +1,20 @@
+# Opens Change Password from Settings. Its row only exists with accounts
+# switched on, so this is tagged `accounts` and config.yaml skips it while
+# they're off. See settings.yaml for why each row is scrolled to first.
+appId: dev.bespokebits.kpod
+tags:
+  - accessibility
+  - accounts
+---
+- runFlow: subflows/sign-in.yaml
+- tapOn: 'Settings, tab.*'
+
+- scrollUntilVisible:
+    element: 'Change Password.*'
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn: 'Change Password.*'
+- assertVisible: 'Current password'
+- assertVisible: 'New password'
+- assertVisible: 'Confirm new password'
+- tapOn: 'Go back'

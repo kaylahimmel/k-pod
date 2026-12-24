@@ -9,7 +9,7 @@ import {
   onAuthStateChanged as firebaseOnAuthStateChanged,
   User as FirebaseUser,
 } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import { getFirebaseAuth } from '../config/firebase';
 import { User, ServiceResult } from '../models';
 
 /**
@@ -66,7 +66,7 @@ async function signUp(
 ): Promise<ServiceResult<User>> {
   try {
     const credential = await createUserWithEmailAndPassword(
-      auth,
+      getFirebaseAuth(),
       email,
       password,
     );
@@ -81,7 +81,11 @@ async function signIn(
   password: string,
 ): Promise<ServiceResult<User>> {
   try {
-    const credential = await signInWithEmailAndPassword(auth, email, password);
+    const credential = await signInWithEmailAndPassword(
+      getFirebaseAuth(),
+      email,
+      password,
+    );
     return { success: true, data: mapFirebaseUser(credential.user) };
   } catch (error) {
     return { success: false, error: formatFirebaseError(error) };
@@ -90,7 +94,7 @@ async function signIn(
 
 async function signOut(): Promise<ServiceResult<void>> {
   try {
-    await firebaseSignOut(auth);
+    await firebaseSignOut(getFirebaseAuth());
     return { success: true, data: undefined };
   } catch (error) {
     return { success: false, error: formatFirebaseError(error) };
@@ -106,7 +110,7 @@ async function changePassword(
   newPassword: string,
 ): Promise<ServiceResult<void>> {
   try {
-    const currentUser = auth.currentUser;
+    const currentUser = getFirebaseAuth().currentUser;
     if (!currentUser || !currentUser.email) {
       return { success: false, error: 'No authenticated user found.' };
     }
@@ -127,7 +131,7 @@ async function sendPasswordResetEmail(
   email: string,
 ): Promise<ServiceResult<void>> {
   try {
-    await firebaseSendPasswordResetEmail(auth, email);
+    await firebaseSendPasswordResetEmail(getFirebaseAuth(), email);
     return { success: true, data: undefined };
   } catch (error) {
     return { success: false, error: formatFirebaseError(error) };
@@ -135,7 +139,7 @@ async function sendPasswordResetEmail(
 }
 
 function getCurrentUser(): User | null {
-  const firebaseUser = auth.currentUser;
+  const firebaseUser = getFirebaseAuth().currentUser;
   return firebaseUser ? mapFirebaseUser(firebaseUser) : null;
 }
 
@@ -144,7 +148,7 @@ function getCurrentUser(): User | null {
  * Returns an unsubscribe function — call it on cleanup to prevent memory leaks.
  */
 function onAuthStateChanged(callback: (user: User | null) => void): () => void {
-  return firebaseOnAuthStateChanged(auth, (firebaseUser) => {
+  return firebaseOnAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
     callback(firebaseUser ? mapFirebaseUser(firebaseUser) : null);
   });
 }

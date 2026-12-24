@@ -16,6 +16,7 @@ export interface SettingsViewProps {
 export interface SettingsViewModelReturn {
   downloadOnWiFi: boolean;
   isDarkMode: boolean;
+  showAccount: boolean;
   account: FormattedAccount;
   listeningStats: SettingStat[];
   toast: UseToastReturn;

@@ -7,6 +7,7 @@ import { AuthStackNavigator } from './AuthStackNavigator/AuthStackNavigator';
 import { getModalScreenOptions } from './screenOptions';
 import { FullPlayerScreen, AddPodcastModal } from '../screens';
 import { AuthService } from '../services';
+import { ACCOUNTS_ENABLED } from '../config/features';
 import { authStore } from '../stores/authStore';
 import { usePlaybackEvents, useThemeColors, useThemedStyles } from '../hooks';
 import { ThemeColors } from '../constants';
@@ -37,7 +38,13 @@ export const RootNavigator = () => {
   // Subscribe to Firebase auth state changes on mount.
   // The listener fires immediately with the current user, which transitions
   // isLoading from true → false and gates which navigator is rendered.
+  // With accounts switched off (config/features.ts) Firebase never starts
+  // and the app opens straight to the tabs
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) {
+      setLoading(false);
+      return;
+    }
     const unsubscribe = AuthService.onAuthStateChanged((user) => {
       setUser(user);
       setLoading(false);
@@ -45,7 +52,7 @@ export const RootNavigator = () => {
     return unsubscribe;
   }, [setUser, setLoading]);
 
-  if (isLoading) {
+  if (ACCOUNTS_ENABLED && isLoading) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size='large' color={colors.primary} />
@@ -53,7 +60,7 @@ export const RootNavigator = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (ACCOUNTS_ENABLED && !isAuthenticated) {
     return <AuthStackNavigator />;
   }
 

@@ -39,16 +39,6 @@ tags:
 - tapOn: 'App Information.*'
 - tapOn: 'Go back'
 
-- scrollUntilVisible:
-    element: 'Change Password.*'
-    direction: DOWN
-- waitForAnimationToEnd
-- tapOn: 'Change Password.*'
-- assertVisible: 'Current password'
-- assertVisible: 'New password'
-- assertVisible: 'Confirm new password'
-- tapOn: 'Go back'
-
 # Twice, so the simulator ends in the theme it started in
 - scrollUntilVisible:
     element: 'Dark Mode'

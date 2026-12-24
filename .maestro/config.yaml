@@ -2,3 +2,7 @@
 # this folder (not the ones in subflows/, which other flows call with runFlow).
 flows:
   - '*'
+# Flows for features that are switched off in src/config/features.ts.
+# Remove `accounts` from this list when ACCOUNTS_ENABLED goes back to true.
+excludeTags:
+  - accounts

@@ -7,12 +7,22 @@ import { createMockAppSettings, createMockPodcast } from '../../../__mocks__';
 
 jest.spyOn(Alert, 'alert');
 
+// Accounts are off for the first release; most tests here cover the account
+// rows, so they switch it on, and 'with accounts switched off' covers the rest
+let mockAccountsEnabled = true;
+jest.mock('../../../config/features', () => ({
+  get ACCOUNTS_ENABLED() {
+    return mockAccountsEnabled;
+  },
+}));
+
 describe('SettingsView', () => {
   const defaultSettings = createMockAppSettings();
   const mockOnNavigate = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAccountsEnabled = true;
     settingsStore.setState({
       settings: defaultSettings,
     });
@@ -161,6 +171,34 @@ describe('SettingsView', () => {
         'Are you sure you want to sign out?',
         expect.any(Array),
       );
+    });
+  });
+
+  describe('with accounts switched off', () => {
+    beforeEach(() => {
+      mockAccountsEnabled = false;
+    });
+
+    it('should hide the account header, Change Password and Sign Out', () => {
+      const { queryByText } = renderSettingsView();
+
+      for (const text of ['Not signed in', 'Change Password', 'Sign Out']) {
+        expect(queryByText(text)).toBeNull();
+      }
+    });
+
+    it('should still show the stats and every other row', () => {
+      const { getByText } = renderSettingsView();
+
+      for (const text of [
+        'Listening Time',
+        'Listening History',
+        'Legal',
+        'App Information',
+        'Reset All Settings',
+      ]) {
+        expect(getByText(text)).toBeTruthy();
+      }
     });
   });
 });
