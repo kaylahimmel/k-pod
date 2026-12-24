@@ -6,6 +6,7 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider,
   sendPasswordResetEmail as firebaseSendPasswordResetEmail,
+  deleteUser,
   onAuthStateChanged as firebaseOnAuthStateChanged,
   User as FirebaseUser,
 } from 'firebase/auth';
@@ -127,6 +128,34 @@ async function changePassword(
   }
 }
 
+/**
+ * Permanently deletes the signed-in user's Firebase account.
+ * Firebase only deletes an account the user signed in to recently, so this
+ * re-authenticates with their password first, the same way changePassword
+ * does. Deleting also signs the user out, so RootNavigator's
+ * onAuthStateChanged listener switches the app to the sign-in screens.
+ * Apple requires in-app account deletion for any app that lets people create
+ * an account (App Review Guideline 5.1.1(v))
+ */
+async function deleteAccount(password: string): Promise<ServiceResult<void>> {
+  try {
+    const currentUser = getFirebaseAuth().currentUser;
+    if (!currentUser || !currentUser.email) {
+      return { success: false, error: 'No authenticated user found.' };
+    }
+
+    const credential = EmailAuthProvider.credential(
+      currentUser.email,
+      password,
+    );
+    await reauthenticateWithCredential(currentUser, credential);
+    await deleteUser(currentUser);
+    return { success: true, data: undefined };
+  } catch (error) {
+    return { success: false, error: formatFirebaseError(error) };
+  }
+}
+
 async function sendPasswordResetEmail(
   email: string,
 ): Promise<ServiceResult<void>> {
@@ -158,6 +187,7 @@ export const AuthService = {
   signIn,
   signOut,
   changePassword,
+  deleteAccount,
   sendPasswordResetEmail,
   getCurrentUser,
   onAuthStateChanged,

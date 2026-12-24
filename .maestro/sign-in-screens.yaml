@@ -1,5 +1,5 @@
 # Every control on the three signed-out screens has a name VoiceOver can read.
-# Tagged `accounts`: config.yaml skips it while accounts are switched off.
+# Tagged `accounts`: it needs the sign-in wall (see config.yaml).
 appId: dev.bespokebits.kpod
 tags:
   - accessibility

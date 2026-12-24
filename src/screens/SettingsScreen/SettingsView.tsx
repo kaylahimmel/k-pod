@@ -69,6 +69,11 @@ export const SettingsView = ({ onNavigate }: SettingsViewProps) => {
                 onPress={viewModel.handleSignOutPress}
                 destructive
               />
+              <SettingLinkRow
+                label='Delete Account'
+                onPress={() => onNavigate('DeleteAccount')}
+                destructive
+              />
             </>
           )}
           <SettingLinkRow

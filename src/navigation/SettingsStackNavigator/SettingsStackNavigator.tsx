@@ -11,6 +11,7 @@ import {
   AppInfoScreen,
   ListeningHistoryScreen,
   ChangePasswordScreen,
+  DeleteAccountScreen,
 } from '../../screens';
 
 const Stack = createNativeStackNavigator<SettingsStackParamList>();
@@ -53,6 +54,11 @@ export const SettingsStackNavigator = () => {
         name='ChangePassword'
         component={ChangePasswordScreen}
         options={{ title: 'Change Password' }}
+      />
+      <Stack.Screen
+        name='DeleteAccount'
+        component={DeleteAccountScreen}
+        options={{ title: 'Delete Account' }}
       />
     </Stack.Navigator>
   );

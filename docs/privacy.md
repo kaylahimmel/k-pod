@@ -12,9 +12,24 @@ to your information when you use the K-Pod app.
 
 ## The short version
 
-K-Pod doesn't collect your personal information. Your subscriptions, queue,
-listening history and settings are stored only on your phone. We don't run
-analytics, ads or trackers, and we don't sell or share data.
+K-Pod collects one thing about you: the email address and password you sign
+in with. Your subscriptions, queue, listening history and settings are stored
+only on your phone. We don't run analytics, ads or trackers, and we don't sell
+or share data. You can delete your account in the app at any time.
+
+## Your account
+
+To use K-Pod you create an account with an email address and a password.
+Accounts are handled by Firebase Authentication, a sign-in service run by
+Google, which stores your email address, a scrambled (hashed) form of your
+password, an account ID, and when the account was created and last signed in.
+We use these only to sign you in, change your password and send password
+reset emails. Google's privacy policy applies to how it runs the service:
+<https://policies.google.com/privacy>.
+
+**Deleting your account:** in K-Pod, go to **Settings > Delete Account** and
+enter your password. Your account is deleted from Firebase right away. Data
+kept on your phone isn't part of your account; deleting the app removes it.
 
 ## What stays on your phone
 
@@ -43,7 +58,7 @@ request being made:
   audio from wherever the publisher hosts them. Those hosts may measure
   downloads, as they do for every podcast app.
 
-None of these requests include your name, email address or any account.
+None of these requests include your name, email address or account.
 
 ## Notifications
 
@@ -53,14 +68,15 @@ you can turn alerts off in the app or in iOS Settings.
 
 ## Children
 
-K-Pod isn't directed at children under 13, and it doesn't knowingly collect
-information from anyone.
+K-Pod isn't directed at children under 13, and we don't knowingly create
+accounts for them. If you believe a child has made an account, contact us and
+we'll delete it.
 
 ## Changes
 
 If this policy changes, we'll update this page and the date at the top. If a
-future version of K-Pod adds features such as accounts or syncing between
-devices, we'll describe what they collect here before they ship.
+future version of K-Pod adds features such as syncing between devices, we'll
+describe what they collect here before they ship.
 
 ## Contact
 

@@ -587,7 +587,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [ ] Move the episode cache out of AsyncStorage before the Android release (Android 2 MB read limit; iOS has no such limit, so it doesn't block the App Store)
 - [x] add and configure an eas.json
-- [ ] add Firebase keys to EAS (not needed while accounts are switched off in `src/config/features.ts`)
+- [ ] add Firebase keys to EAS (`eas env:create`, production environment)
 - [ ] get a paid Apple Development account with Bespoke Bits using the <kayla@bespokebits.dev> email
 - [x] get a real bundle ID and update the app.json (`dev.bespokebits.kpod`; still needs registering in the Apple Developer account)
 - [ ] test notifications on physical iPhone once I have a paid Apple Developer account with Bespoke Bits
@@ -598,9 +598,9 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 ### MVP for App Store release
 
-- [ ] ~~swap Google Firebase auth for AWS Cognito auth~~ moved after v1: accounts are switched off for the first release
-- [ ] ~~add AWS DynamoDB for cloud-hosted storage~~ moved after v1, together with accounts
-- [ ] add in-app account deletion (needed before accounts are switched back on, not for v1)
+- [ ] swap Google Firebase auth for AWS Cognito auth
+- [ ] add AWS DynamoDB for cloud-hosted storage, rather than fully on-device storage
+- [x] add in-app account deletion (Settings > Delete Account; must also delete cloud data once sync exists)
 - [x] add a real privacy policy URL (`docs/privacy.md`; goes live once GitHub Pages is on)
 
 ### 11.1 Functional Testing

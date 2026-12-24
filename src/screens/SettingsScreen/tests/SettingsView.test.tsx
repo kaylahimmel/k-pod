@@ -7,8 +7,8 @@ import { createMockAppSettings, createMockPodcast } from '../../../__mocks__';
 
 jest.spyOn(Alert, 'alert');
 
-// Accounts are off for the first release; most tests here cover the account
-// rows, so they switch it on, and 'with accounts switched off' covers the rest
+// Accounts can be switched off in config/features.ts. These tests pin it on,
+// and 'with accounts switched off' covers the other state
 let mockAccountsEnabled = true;
 jest.mock('../../../config/features', () => ({
   get ACCOUNTS_ENABLED() {
@@ -40,6 +40,7 @@ describe('SettingsView', () => {
       ['Legal', 'Legal'],
       ['App Information', 'AppInfo'],
       ['Change Password', 'ChangePassword'],
+      ['Delete Account', 'DeleteAccount'],
     ])('should open %s when its row is pressed', (label, page) => {
       const { getByText } = renderSettingsView();
 
@@ -136,6 +137,7 @@ describe('SettingsView', () => {
         'App Information',
         'Change Password',
         'Sign Out',
+        'Delete Account',
         'Reset All Settings',
       ];
 
@@ -179,10 +181,15 @@ describe('SettingsView', () => {
       mockAccountsEnabled = false;
     });
 
-    it('should hide the account header, Change Password and Sign Out', () => {
+    it('should hide the account header and every account row', () => {
       const { queryByText } = renderSettingsView();
 
-      for (const text of ['Not signed in', 'Change Password', 'Sign Out']) {
+      for (const text of [
+        'Not signed in',
+        'Change Password',
+        'Sign Out',
+        'Delete Account',
+      ]) {
         expect(queryByText(text)).toBeNull();
       }
     });

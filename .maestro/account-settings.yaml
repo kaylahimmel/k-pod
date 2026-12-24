@@ -1,6 +1,7 @@
-# Opens Change Password from Settings. Its row only exists with accounts
-# switched on, so this is tagged `accounts` and config.yaml skips it while
-# they're off. See settings.yaml for why each row is scrolled to first.
+# Opens Change Password and Delete Account from Settings (without deleting
+# anything). Those rows only exist with accounts switched on, so this is
+# tagged `accounts` (see config.yaml). See settings.yaml for why each row is
+# scrolled to first.
 appId: dev.bespokebits.kpod
 tags:
   - accessibility
@@ -17,4 +18,13 @@ tags:
 - assertVisible: 'Current password'
 - assertVisible: 'New password'
 - assertVisible: 'Confirm new password'
+- tapOn: 'Go back'
+
+- scrollUntilVisible:
+    element: 'Delete Account.*'
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn: 'Delete Account.*'
+- assertVisible: 'Password'
+- assertVisible: 'Delete account'
 - tapOn: 'Go back'

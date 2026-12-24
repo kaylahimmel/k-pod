@@ -22,5 +22,12 @@ paste the show's RSS feed address.
 K-Pod and in iOS Settings. iOS decides when background checks run, so alerts
 can arrive a little after an episode is published.
 
-**Where's my data?** On your phone only. See the
+**I forgot my password.** On the sign-in screen, tap **Forgot password** and
+we'll email you a reset link.
+
+**How do I delete my account?** In K-Pod, go to **Settings > Delete Account**
+and enter your password.
+
+**Where's my data?** Your podcasts, queue and history are on your phone only.
+Your account holds just your email address. See the
 [Privacy Policy](../privacy/).

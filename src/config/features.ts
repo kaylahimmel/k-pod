@@ -1,14 +1,14 @@
 /**
- * Switches for features that are built but not shipped yet.
+ * Switches for whole features.
  *
- * ACCOUNTS_ENABLED: sign-in, sign-up, password reset, change password and
- * sign out (Firebase Auth). Off for the first App Store release: everything
- * K-Pod stores lives on the phone, so an account wouldn't give people
- * anything yet, and Apple rejects apps that make people sign in without
- * account-based features (App Review Guideline 5.1.1(v)). Turn it back on
- * together with cloud sync, and add in-app account deletion first, which
- * Apple requires of any app that lets people create an account (5.1.1(v)).
- * While it's off, Firebase is never initialized, so builds don't need the
- * EXPO_PUBLIC_FIREBASE_* values.
+ * ACCOUNTS_ENABLED: the sign-in wall and everything behind it: sign-in,
+ * sign-up, password reset, change password, sign out and delete account
+ * (Firebase Auth). On for the first App Store release, by Kayla's choice.
+ * Apple can reject a sign-in wall when the account adds no account-based
+ * features (App Review Guideline 5.1.1(v)); if review does, setting this to
+ * false opens the app straight to the tabs and hides the account rows in
+ * Settings. While it's off, Firebase is never initialized, so builds don't
+ * need the EXPO_PUBLIC_FIREBASE_* values. Keep Delete Account whenever it's
+ * on: Apple requires in-app deletion in any app that creates accounts.
  */
-export const ACCOUNTS_ENABLED = false;
+export const ACCOUNTS_ENABLED = true;

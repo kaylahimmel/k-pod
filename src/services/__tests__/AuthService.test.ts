@@ -9,6 +9,7 @@ import {
   EmailAuthProvider,
   sendPasswordResetEmail,
   onAuthStateChanged,
+  deleteUser,
 } from 'firebase/auth';
 import { getFirebaseAuth } from '../../config/firebase';
 
@@ -32,6 +33,7 @@ jest.mock('firebase/auth', () => ({
   },
   sendPasswordResetEmail: jest.fn(),
   onAuthStateChanged: jest.fn(),
+  deleteUser: jest.fn(),
 }));
 
 const mockFirebaseUser = {
@@ -226,6 +228,72 @@ describe('AuthService', () => {
           'Please sign in again before changing your password.',
         );
       }
+    });
+  });
+
+  describe('deleteAccount', () => {
+    const signInMockUser = () =>
+      Object.defineProperty(auth, 'currentUser', {
+        value: { ...mockFirebaseUser },
+        writable: true,
+        configurable: true,
+      });
+
+    it('should re-authenticate with the password, then delete the user', async () => {
+      const mockCredential = { providerId: 'password' };
+      (EmailAuthProvider.credential as jest.Mock).mockReturnValue(
+        mockCredential,
+      );
+      (reauthenticateWithCredential as jest.Mock).mockResolvedValue(undefined);
+      (deleteUser as jest.Mock).mockResolvedValue(undefined);
+      signInMockUser();
+
+      const result = await AuthService.deleteAccount('myPassword');
+
+      expect(EmailAuthProvider.credential).toHaveBeenCalledWith(
+        'test@example.com',
+        'myPassword',
+      );
+      expect(reauthenticateWithCredential).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'firebase-uid-123' }),
+        mockCredential,
+      );
+      expect(deleteUser).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'firebase-uid-123' }),
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should not delete anything when the password is wrong', async () => {
+      const error = Object.assign(new Error('Firebase error'), {
+        code: 'auth/invalid-credential',
+      });
+      (reauthenticateWithCredential as jest.Mock).mockRejectedValue(error);
+      signInMockUser();
+
+      const result = await AuthService.deleteAccount('wrongPassword');
+
+      expect(deleteUser).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        error: 'Incorrect email or password.',
+      });
+    });
+
+    it('should return failure when no user is signed in', async () => {
+      Object.defineProperty(auth, 'currentUser', {
+        value: null,
+        writable: true,
+        configurable: true,
+      });
+
+      const result = await AuthService.deleteAccount('myPassword');
+
+      expect(deleteUser).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        error: 'No authenticated user found.',
+      });
     });
   });
 
