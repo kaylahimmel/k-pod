@@ -29,16 +29,25 @@ function makeEvent(
   options: { sub?: string; body?: unknown; category?: string } = {},
 ): APIGatewayProxyEventV2WithJWTAuthorizer {
   const sub = 'sub' in options ? options.sub : 'user-1';
+  const claims = sub === undefined ? {} : { sub, username: `name-${sub}` };
   return {
     routeKey,
     pathParameters: options.category ? { category: options.category } : undefined,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     isBase64Encoded: false,
     requestContext: {
-      authorizer: { jwt: { claims: sub === undefined ? {} : { sub }, scopes: [] } },
+      authorizer: { jwt: { claims, scopes: [] } },
     },
   } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
 }
+
+const deleteAccount = jest.fn().mockResolvedValue(undefined);
+const deps = (client: DynamoDBDocumentClient) => ({
+  repository: new SyncRepository(client, 'T'),
+  deleteAccount,
+});
+
+beforeEach(() => deleteAccount.mockClear());
 
 const parseBody = (result: unknown) =>
   JSON.parse((result as { body: string }).body);
@@ -79,7 +88,7 @@ describe('parseDocumentBody', () => {
 describe('route', () => {
   it('returns 401 when the authorizer passed no user id', async () => {
     const { client, send } = fakeClient();
-    const result = await route(makeEvent('GET /sync', { sub: undefined }), new SyncRepository(client, 'T'), NOW);
+    const result = await route(makeEvent('GET /sync', { sub: undefined }), deps(client), NOW);
     expect(result).toMatchObject({ statusCode: 401 });
     expect(send).not.toHaveBeenCalled();
   });
@@ -92,7 +101,7 @@ describe('route', () => {
         { pk: 'USER#user-1', sk: 'DOC#settings', json: '{"autoPlayNext":false}', updatedAt: 6 },
       ],
     });
-    const result = await route(makeEvent('GET /sync'), new SyncRepository(client, 'T'), NOW);
+    const result = await route(makeEvent('GET /sync'), deps(client), NOW);
 
     expect(parseBody(result)).toEqual({
       documents: {
@@ -109,7 +118,7 @@ describe('route', () => {
     send.mockResolvedValueOnce({});
     const result = await route(
       makeEvent('PUT /sync/{category}', { category: 'history', body: { data: [], updatedAt: NOW } }),
-      new SyncRepository(client, 'T'),
+      deps(client),
       NOW,
     );
 
@@ -126,7 +135,7 @@ describe('route', () => {
       .mockResolvedValueOnce({ Item: { json: '["newer"]', updatedAt: NOW } });
     const result = await route(
       makeEvent('PUT /sync/{category}', { category: 'queue', body: { data: ['older'], updatedAt: NOW - 1 } }),
-      new SyncRepository(client, 'T'),
+      deps(client),
       NOW,
     );
 
@@ -139,11 +148,37 @@ describe('route', () => {
     const { client, send } = fakeClient();
     const result = await route(
       makeEvent('PUT /sync/{category}', { category: 'passwords', body: { data: 1, updatedAt: NOW } }),
-      new SyncRepository(client, 'T'),
+      deps(client),
       NOW,
     );
     expect(result).toMatchObject({ statusCode: 404 });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('DELETE /me deletes the data before the account', async () => {
+    const { client, send } = fakeClient();
+    const order: string[] = [];
+    send.mockImplementation(async (command: unknown) => {
+      order.push(command instanceof QueryCommand ? 'query' : 'batch');
+      return command instanceof QueryCommand ? { Items: [{ pk: 'USER#user-1', sk: 'DOC#queue' }] } : {};
+    });
+    deleteAccount.mockImplementationOnce(async () => {
+      order.push('account');
+    });
+    await route(makeEvent('DELETE /me'), deps(client), NOW);
+
+    expect(order).toEqual(['query', 'batch', 'account']);
+    expect(deleteAccount).toHaveBeenCalledWith('name-user-1');
+  });
+
+  it('DELETE /me keeps the account when the data delete fails', async () => {
+    const { client, send } = fakeClient();
+    send.mockRejectedValueOnce(new Error('throttled'));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const result = await route(makeEvent('DELETE /me'), deps(client), NOW);
+
+    expect(result).toMatchObject({ statusCode: 500 });
+    expect(deleteAccount).not.toHaveBeenCalled();
   });
 
   it('DELETE /me deletes every item, 25 at a time', async () => {
@@ -153,7 +188,7 @@ describe('route', () => {
       .mockResolvedValueOnce({ Items: items }) // Query
       .mockResolvedValueOnce({}) // first batch of 25
       .mockResolvedValueOnce({}); // remaining 5
-    const result = await route(makeEvent('DELETE /me'), new SyncRepository(client, 'T'), NOW);
+    const result = await route(makeEvent('DELETE /me'), deps(client), NOW);
 
     expect(parseBody(result)).toEqual({ deleted: 30 });
     const batches = send.mock.calls.slice(1).map(([command]) => command as BatchWriteCommand);
@@ -164,7 +199,7 @@ describe('route', () => {
     const { client, send } = fakeClient();
     send.mockRejectedValueOnce(new Error('table on fire'));
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const result = await route(makeEvent('GET /sync'), new SyncRepository(client, 'T'), NOW);
+    const result = await route(makeEvent('GET /sync'), deps(client), NOW);
     expect(result).toMatchObject({ statusCode: 500 });
     expect(parseBody(result).error).not.toContain('fire');
   });

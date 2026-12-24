@@ -5,20 +5,25 @@
  * (their subscriptions, queue, listening history, played episodes and
  * settings). This function saves and returns those documents. It never
  * decides who the person is on its own: API Gateway has already checked the
- * Firebase sign-in token before the request gets here, and passes along the
+ * Cognito sign-in token before the request gets here, and passes along the
  * verified user id (the token's `sub` claim). Every read and write is keyed
  * by that id, so one person can never reach another person's data.
  *
- * Routes (all require a valid Firebase ID token in the Authorization header):
+ * Routes (all require a valid Cognito access token in the Authorization header):
  *   GET    /sync               every document the person has saved
- *   PUT    /sync/{category}    save one document (last write wins)
- *   DELETE /me                 delete everything stored for the person
+ *   PUT    /sync/{category}    save one document (newest copy wins)
+ *   DELETE /me                 delete the person's data, then their account
  */
 import {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyResultV2,
 } from 'aws-lambda';
 import { ConditionalCheckFailedException, DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  AdminDeleteUserCommand,
+  CognitoIdentityProviderClient,
+  UserNotFoundException,
+} from '@aws-sdk/client-cognito-identity-provider';
 import {
   BatchWriteCommand,
   DynamoDBDocumentClient,
@@ -223,17 +228,40 @@ export class SyncRepository {
   }
 }
 
+/** Removes the sign-in account itself from Cognito. */
+export type AccountDeleter = (username: string) => Promise<void>;
+
+export function cognitoAccountDeleter(
+  client: CognitoIdentityProviderClient,
+  userPoolId: string,
+): AccountDeleter {
+  return async (username) => {
+    try {
+      await client.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: username }));
+    } catch (error) {
+      // Already gone (say, a retried request): that's the outcome we wanted
+      if (!(error instanceof UserNotFoundException)) throw error;
+    }
+  };
+}
+
+export interface RouteDeps {
+  repository: SyncRepository;
+  deleteAccount: AccountDeleter;
+}
+
 /**
- * Routes one request. Kept apart from `handler` so tests can pass in a fake
- * repository and a fixed clock.
+ * Routes one request. Kept apart from `handler` so tests can pass in fakes
+ * and a fixed clock.
  */
 export async function route(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
-  repository: SyncRepository,
+  { repository, deleteAccount }: RouteDeps,
   now: number = Date.now(),
 ): Promise<APIGatewayProxyResultV2> {
   // Set by API Gateway's JWT authorizer from a token it has already verified
-  const userId = event.requestContext.authorizer?.jwt?.claims?.sub;
+  const claims = event.requestContext.authorizer?.jwt?.claims;
+  const userId = claims?.sub;
   if (typeof userId !== 'string' || userId.length === 0) {
     return json(401, { error: 'Not signed in.' });
   }
@@ -262,7 +290,13 @@ export async function route(
     }
 
     if (routeKey === 'DELETE /me') {
+      // Data first, then the account. If the data delete fails, the account
+      // still exists, so the person can sign in and try again. The other
+      // order could leave data behind with no way to sign in and remove it.
       const deleted = await repository.deleteAll(userId);
+      // Access tokens carry the pool's username (a UUID for email sign-in)
+      const username = typeof claims?.username === 'string' ? claims.username : userId;
+      await deleteAccount(username);
       return json(200, { deleted });
     }
 
@@ -275,16 +309,19 @@ export async function route(
 }
 
 // Created once per Lambda container and reused across requests, which saves
-// setting up a new connection on every call
-let repository: SyncRepository | undefined;
+// setting up new connections on every call
+let deps: RouteDeps | undefined;
 
 export async function handler(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> {
-  if (!repository) {
-    const tableName = process.env.TABLE_NAME;
-    if (!tableName) throw new Error('TABLE_NAME is not set');
-    repository = new SyncRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), tableName);
+  if (!deps) {
+    const { TABLE_NAME, USER_POOL_ID } = process.env;
+    if (!TABLE_NAME || !USER_POOL_ID) throw new Error('TABLE_NAME and USER_POOL_ID must be set');
+    deps = {
+      repository: new SyncRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), TABLE_NAME),
+      deleteAccount: cognitoAccountDeleter(new CognitoIdentityProviderClient({}), USER_POOL_ID),
+    };
   }
-  return route(event, repository);
+  return route(event, deps);
 }

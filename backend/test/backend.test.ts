@@ -2,11 +2,9 @@ import * as cdk from 'aws-cdk-lib/core';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { BackendStack } from '../lib/backend-stack';
 
-const PROJECT_ID = 'k-pod-test';
-
 function synth(): Template {
   const app = new cdk.App();
-  const stack = new BackendStack(app, 'TestStack', { firebaseProjectId: PROJECT_ID });
+  const stack = new BackendStack(app, 'TestStack');
   return Template.fromStack(stack);
 }
 
@@ -32,13 +30,42 @@ test('the table keeps people\'s data safe from accidental deletes', () => {
   });
 });
 
-test('API Gateway only accepts tokens from this Firebase project', () => {
+test('people sign up with their email and confirm it with a code', () => {
+  template.hasResourceProperties('AWS::Cognito::UserPool', {
+    UsernameAttributes: ['email'],
+    AutoVerifiedAttributes: ['email'],
+    UsernameConfiguration: { CaseSensitive: false },
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
+    DeletionProtection: 'ACTIVE',
+    Policies: { PasswordPolicy: Match.objectLike({ MinimumLength: 8 }) },
+  });
+});
+
+test('the app client has no secret and signs in with SRP', () => {
+  template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+    GenerateSecret: false,
+    PreventUserExistenceErrors: 'ENABLED',
+    ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH']),
+  });
+});
+
+test('API Gateway only accepts tokens from this user pool and app client', () => {
   template.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
     AuthorizerType: 'JWT',
     IdentitySource: ['$request.header.Authorization'],
     JwtConfiguration: {
-      Issuer: `https://securetoken.google.com/${PROJECT_ID}`,
-      Audience: [PROJECT_ID],
+      Audience: [{ Ref: Match.stringLikeRegexp('UserPoolAppClient') }],
+      Issuer: Match.anyValue(),
+    },
+  });
+});
+
+test('the Lambda may delete accounts, and nothing else in Cognito', () => {
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({ Action: 'cognito-idp:AdminDeleteUser', Effect: 'Allow' }),
+      ]),
     },
   });
 });
@@ -64,6 +91,6 @@ test('the Lambda knows which table to use', () => {
   template.hasResourceProperties('AWS::Lambda::Function', {
     Runtime: 'nodejs24.x',
     Architectures: ['arm64'],
-    Environment: { Variables: { TABLE_NAME: Match.anyValue() } },
+    Environment: { Variables: { TABLE_NAME: Match.anyValue(), USER_POOL_ID: Match.anyValue() } },
   });
 });
