@@ -15,6 +15,7 @@ jest.mock('../../../services', () => ({
 }));
 
 const mockSetUser = jest.fn();
+const mockOnNeedsConfirmation = jest.fn();
 
 describe('useLoginViewModel', () => {
   beforeEach(() => {
@@ -23,7 +24,9 @@ describe('useLoginViewModel', () => {
   });
 
   it('should initialise with empty fields and no error', () => {
-    const { result } = renderHook(() => useLoginViewModel());
+    const { result } = renderHook(() =>
+      useLoginViewModel(mockOnNeedsConfirmation),
+    );
 
     expect(result.current.email).toBe('');
     expect(result.current.password).toBe('');
@@ -32,7 +35,9 @@ describe('useLoginViewModel', () => {
   });
 
   it('should update email and clear error on handleEmailChange', () => {
-    const { result } = renderHook(() => useLoginViewModel());
+    const { result } = renderHook(() =>
+      useLoginViewModel(mockOnNeedsConfirmation),
+    );
 
     act(() => result.current.handleEmailChange('test@example.com'));
 
@@ -41,7 +46,9 @@ describe('useLoginViewModel', () => {
   });
 
   it('should update password and clear error on handlePasswordChange', () => {
-    const { result } = renderHook(() => useLoginViewModel());
+    const { result } = renderHook(() =>
+      useLoginViewModel(mockOnNeedsConfirmation),
+    );
 
     act(() => result.current.handlePasswordChange('secret'));
 
@@ -51,7 +58,9 @@ describe('useLoginViewModel', () => {
 
   describe('handleSignIn', () => {
     it('should set errorMessage when email is invalid', async () => {
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('not-an-email'));
       await act(async () => {
@@ -63,7 +72,9 @@ describe('useLoginViewModel', () => {
     });
 
     it('should set errorMessage when password is empty', async () => {
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       await act(async () => {
@@ -78,13 +89,18 @@ describe('useLoginViewModel', () => {
       (AuthService.signIn as jest.Mock).mockResolvedValue({
         success: true,
         data: {
-          id: '1',
-          email: 'test@example.com',
-          preferences: { theme: 'light', notifications: true },
+          status: 'signedIn',
+          user: {
+            id: '1',
+            email: 'test@example.com',
+            preferences: { theme: 'light', notifications: true },
+          },
         },
       });
 
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('  test@example.com  '));
       act(() => result.current.handlePasswordChange('password123'));
@@ -106,10 +122,12 @@ describe('useLoginViewModel', () => {
       };
       (AuthService.signIn as jest.Mock).mockResolvedValue({
         success: true,
-        data: mockUser,
+        data: { status: 'signedIn', user: mockUser },
       });
 
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('password123'));
@@ -121,13 +139,35 @@ describe('useLoginViewModel', () => {
       expect(result.current.errorMessage).toBeNull();
     });
 
+    it('should go to Confirm Email when the account was never confirmed', async () => {
+      (AuthService.signIn as jest.Mock).mockResolvedValue({
+        success: true,
+        data: { status: 'confirmEmail' },
+      });
+
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
+
+      act(() => result.current.handleEmailChange(' test@example.com '));
+      act(() => result.current.handlePasswordChange('password123'));
+      await act(async () => {
+        await result.current.handleSignIn();
+      });
+
+      expect(mockOnNeedsConfirmation).toHaveBeenCalledWith('test@example.com');
+      expect(mockSetUser).not.toHaveBeenCalled();
+    });
+
     it('should set errorMessage on failed sign in', async () => {
       (AuthService.signIn as jest.Mock).mockResolvedValue({
         success: false,
         error: 'Incorrect email or password.',
       });
 
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('wrongpassword'));
@@ -145,7 +185,9 @@ describe('useLoginViewModel', () => {
         error: 'Error',
       });
 
-      const { result } = renderHook(() => useLoginViewModel());
+      const { result } = renderHook(() =>
+        useLoginViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('pass'));

@@ -2,6 +2,7 @@ import {
   validateEmail,
   validatePasswordMinLength,
   validatePasswordsMatch,
+  PASSWORD_RULES_MESSAGE,
 } from '../authValidation';
 
 describe('validateEmail', () => {
@@ -41,24 +42,17 @@ describe('validateEmail', () => {
 });
 
 describe('validatePasswordMinLength', () => {
-  it('returns error for a password shorter than 6 characters', () => {
-    expect(validatePasswordMinLength('abc')).toBe(
-      'Password must be at least 6 characters.',
-    );
+  // Matches the Cognito user pool's policy in backend/lib/backend-stack.ts
+  it.each([
+    ['shorter than 8 characters', 'abc123'],
+    ['without a number', 'longpassword'],
+    ['without a lowercase letter', 'PASSWORD1'],
+  ])('rejects a password %s', (_label, password) => {
+    expect(validatePasswordMinLength(password)).toBe(PASSWORD_RULES_MESSAGE);
   });
 
-  it('returns error for a 5-character password', () => {
-    expect(validatePasswordMinLength('12345')).toBe(
-      'Password must be at least 6 characters.',
-    );
-  });
-
-  it('returns null for a password of exactly 6 characters', () => {
-    expect(validatePasswordMinLength('123456')).toBeNull();
-  });
-
-  it('returns null for a password longer than 6 characters', () => {
-    expect(validatePasswordMinLength('longpassword')).toBeNull();
+  it('accepts 8 characters with a lowercase letter and a number', () => {
+    expect(validatePasswordMinLength('password1')).toBeNull();
   });
 });
 

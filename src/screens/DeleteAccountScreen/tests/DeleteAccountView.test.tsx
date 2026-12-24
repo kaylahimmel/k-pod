@@ -23,28 +23,16 @@ describe('DeleteAccountView', () => {
     expect(getByText(DELETE_ACCOUNT_EXPLANATION)).toBeTruthy();
   });
 
-  it('should name the password field and the button for VoiceOver', () => {
-    const { getByLabelText } = render(<DeleteAccountView />);
+  it('should name the button for VoiceOver, with no password field', () => {
+    const { getByLabelText, queryByLabelText } = render(<DeleteAccountView />);
 
-    expect(getByLabelText('Password')).toBeTruthy();
     expect(getByLabelText('Delete account')).toBeTruthy();
+    expect(queryByLabelText('Password')).toBeNull();
   });
 
-  it('should show an inline error when Delete is pressed with no password', () => {
-    const { getByLabelText, getByText } = render(<DeleteAccountView />);
-
-    fireEvent.press(getByLabelText('Delete account'));
-
-    expect(
-      getByText('Enter your password to delete your account.'),
-    ).toBeTruthy();
-    expect(alertSpy).not.toHaveBeenCalled();
-  });
-
-  it('should ask to confirm once a password is typed', () => {
+  it('should ask to confirm when Delete is pressed', () => {
     const { getByLabelText } = render(<DeleteAccountView />);
 
-    fireEvent.changeText(getByLabelText('Password'), 'secret1');
     fireEvent.press(getByLabelText('Delete account'));
 
     expect(alertSpy).toHaveBeenCalledWith(

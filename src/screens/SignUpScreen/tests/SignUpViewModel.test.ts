@@ -1,12 +1,7 @@
 import { renderHook, act } from '@testing-library/react-native';
 import { useSignUpViewModel } from '../SignUpViewModel';
 
-import { useAuthStore } from '../../../hooks';
 import { AuthService } from '../../../services';
-
-jest.mock('../../../hooks', () => ({
-  useAuthStore: jest.fn(),
-}));
 
 jest.mock('../../../services', () => ({
   AuthService: {
@@ -14,16 +9,17 @@ jest.mock('../../../services', () => ({
   },
 }));
 
-const mockSetUser = jest.fn();
+const mockOnNeedsConfirmation = jest.fn();
 
 describe('useSignUpViewModel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (useAuthStore as jest.Mock).mockReturnValue({ setUser: mockSetUser });
   });
 
   it('should initialise with empty fields and no error', () => {
-    const { result } = renderHook(() => useSignUpViewModel());
+    const { result } = renderHook(() =>
+      useSignUpViewModel(mockOnNeedsConfirmation),
+    );
 
     expect(result.current.email).toBe('');
     expect(result.current.password).toBe('');
@@ -33,7 +29,9 @@ describe('useSignUpViewModel', () => {
   });
 
   it('should update email and clear error on handleEmailChange', () => {
-    const { result } = renderHook(() => useSignUpViewModel());
+    const { result } = renderHook(() =>
+      useSignUpViewModel(mockOnNeedsConfirmation),
+    );
 
     act(() => result.current.handleEmailChange('test@example.com'));
 
@@ -42,7 +40,9 @@ describe('useSignUpViewModel', () => {
   });
 
   it('should update password and clear error on handlePasswordChange', () => {
-    const { result } = renderHook(() => useSignUpViewModel());
+    const { result } = renderHook(() =>
+      useSignUpViewModel(mockOnNeedsConfirmation),
+    );
 
     act(() => result.current.handlePasswordChange('password123'));
 
@@ -51,7 +51,9 @@ describe('useSignUpViewModel', () => {
   });
 
   it('should update confirmPassword and clear error on handleConfirmPasswordChange', () => {
-    const { result } = renderHook(() => useSignUpViewModel());
+    const { result } = renderHook(() =>
+      useSignUpViewModel(mockOnNeedsConfirmation),
+    );
 
     act(() => result.current.handleConfirmPasswordChange('password123'));
 
@@ -61,7 +63,9 @@ describe('useSignUpViewModel', () => {
 
   describe('handleSignUp', () => {
     it('should set errorMessage when email is invalid', async () => {
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('not-an-email'));
       await act(async () => {
@@ -73,7 +77,9 @@ describe('useSignUpViewModel', () => {
     });
 
     it('should set errorMessage when password is empty', async () => {
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       await act(async () => {
@@ -85,7 +91,9 @@ describe('useSignUpViewModel', () => {
     });
 
     it('should set errorMessage when password is too short', async () => {
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('abc'));
@@ -95,13 +103,15 @@ describe('useSignUpViewModel', () => {
       });
 
       expect(result.current.errorMessage).toBe(
-        'Password must be at least 6 characters.',
+        'Password must be at least 8 characters and include a lowercase letter and a number.',
       );
       expect(AuthService.signUp).not.toHaveBeenCalled();
     });
 
     it('should set errorMessage when confirm password is empty', async () => {
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('password123'));
@@ -114,7 +124,9 @@ describe('useSignUpViewModel', () => {
     });
 
     it('should set errorMessage when passwords do not match', async () => {
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('password1'));
@@ -130,14 +142,12 @@ describe('useSignUpViewModel', () => {
     it('should call AuthService.signUp with trimmed email on valid input', async () => {
       (AuthService.signUp as jest.Mock).mockResolvedValue({
         success: true,
-        data: {
-          id: '1',
-          email: 'test@example.com',
-          preferences: { theme: 'light', notifications: true },
-        },
+        data: 'confirmEmail',
       });
 
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('  test@example.com  '));
       act(() => result.current.handlePasswordChange('password123'));
@@ -152,27 +162,24 @@ describe('useSignUpViewModel', () => {
       );
     });
 
-    it('should call setUser on successful sign up', async () => {
-      const mockUser = {
-        id: '1',
-        email: 'test@example.com',
-        preferences: { theme: 'light', notifications: true },
-      };
+    it('should go to Confirm Email after signing up', async () => {
       (AuthService.signUp as jest.Mock).mockResolvedValue({
         success: true,
-        data: mockUser,
+        data: 'confirmEmail',
       });
 
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
-      act(() => result.current.handleEmailChange('test@example.com'));
+      act(() => result.current.handleEmailChange(' test@example.com '));
       act(() => result.current.handlePasswordChange('password123'));
       act(() => result.current.handleConfirmPasswordChange('password123'));
       await act(async () => {
         await result.current.handleSignUp();
       });
 
-      expect(mockSetUser).toHaveBeenCalledWith(mockUser);
+      expect(mockOnNeedsConfirmation).toHaveBeenCalledWith('test@example.com');
       expect(result.current.errorMessage).toBeNull();
     });
 
@@ -182,7 +189,9 @@ describe('useSignUpViewModel', () => {
         error: 'An account with this email already exists.',
       });
 
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('password123'));
@@ -194,7 +203,7 @@ describe('useSignUpViewModel', () => {
       expect(result.current.errorMessage).toBe(
         'An account with this email already exists.',
       );
-      expect(mockSetUser).not.toHaveBeenCalled();
+      expect(mockOnNeedsConfirmation).not.toHaveBeenCalled();
     });
 
     it('should set isLoading to false after sign up completes', async () => {
@@ -203,7 +212,9 @@ describe('useSignUpViewModel', () => {
         error: 'Error',
       });
 
-      const { result } = renderHook(() => useSignUpViewModel());
+      const { result } = renderHook(() =>
+        useSignUpViewModel(mockOnNeedsConfirmation),
+      );
 
       act(() => result.current.handleEmailChange('test@example.com'));
       act(() => result.current.handlePasswordChange('password123'));

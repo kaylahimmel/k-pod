@@ -1,26 +1,51 @@
 import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  updatePassword,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  sendPasswordResetEmail as firebaseSendPasswordResetEmail,
+  autoSignIn,
+  confirmResetPassword,
+  confirmSignUp as amplifyConfirmSignUp,
   deleteUser,
-  onAuthStateChanged as firebaseOnAuthStateChanged,
-  User as FirebaseUser,
-} from 'firebase/auth';
-import { getFirebaseAuth } from '../config/firebase';
+  fetchAuthSession,
+  fetchUserAttributes,
+  getCurrentUser,
+  resendSignUpCode as amplifyResendSignUpCode,
+  resetPassword,
+  signIn as amplifySignIn,
+  signOut as amplifySignOut,
+  signUp as amplifySignUp,
+  updatePassword,
+} from 'aws-amplify/auth';
+import { Hub } from 'aws-amplify/utils';
+import { ensureAmplifyConfigured } from '../config/amplify';
+import { SYNC_API_URL } from '../config/sync';
 import { User, ServiceResult } from '../models';
+import { SyncApi } from './SyncApi';
 
 /**
- * Maps a Firebase user to our app's User model.
- * Preferences default to light theme and notifications enabled.
+ * Sign-in with AWS Cognito, through AWS Amplify's Auth library.
+ *
+ * In plain words: Cognito keeps the list of accounts (email + password) and,
+ * when someone signs in, hands the app short-lived tokens that prove who they
+ * are. Amplify stores those tokens on the phone, quietly swaps them for fresh
+ * ones before they expire, and signs in with SRP (Secure Remote Password), a
+ * handshake that proves the app knows the password without sending it.
+ *
+ * Compared with Firebase, Cognito asks two extra things of the app:
+ * - New accounts confirm their email with a 6-digit code (confirmSignUp)
+ * - "Forgot password" emails a code that's typed into the app
+ *   (requestPasswordReset, then confirmPasswordReset), not a link
  */
-function mapFirebaseUser(firebaseUser: FirebaseUser): User {
+
+/** What the sign-up screen should show next. */
+export type SignUpOutcome = 'confirmEmail' | 'signedIn';
+
+/** A sign-in either finishes, or the account still needs its email code. */
+export type SignInOutcome =
+  | { status: 'signedIn'; user: User }
+  | { status: 'confirmEmail' };
+
+function mapUser(id: string, email: string): User {
   return {
-    id: firebaseUser.uid,
-    email: firebaseUser.email ?? '',
+    id,
+    email,
     preferences: {
       theme: 'light',
       notifications: true,
@@ -28,167 +53,318 @@ function mapFirebaseUser(firebaseUser: FirebaseUser): User {
   };
 }
 
-/**
- * Converts Firebase auth error codes to user-friendly messages.
- */
-function formatFirebaseError(error: unknown): string {
-  if (error instanceof Error && 'code' in error) {
-    const code = (error as { code: string }).code;
-    switch (code) {
-      case 'auth/email-already-in-use':
-        return 'An account with this email already exists.';
-      case 'auth/invalid-email':
-        return 'Please enter a valid email address.';
-      case 'auth/weak-password':
-        return 'Password must be at least 6 characters.';
-      case 'auth/user-not-found':
-      case 'auth/wrong-password':
-      case 'auth/invalid-credential':
-        return 'Incorrect email or password.';
-      case 'auth/too-many-requests':
-        return 'Too many attempts. Please try again later.';
-      case 'auth/network-request-failed':
-        return 'Network error. Please check your connection.';
-      case 'auth/requires-recent-login':
-        return 'Please sign in again before changing your password.';
-      case 'auth/operation-not-allowed':
-        return 'Email/password sign-in is not enabled. Contact support.';
-      default:
-        console.warn('[AuthService] Unhandled Firebase error code:', code);
-        return 'Something went wrong. Please try again.';
+/** The signed-in person as our User model, or null when nobody is. */
+async function loadCurrentUser(): Promise<User | null> {
+  try {
+    const { userId, signInDetails } = await getCurrentUser();
+    // loginId is the email they typed; the attribute is the source of truth
+    // (and the only option after a restart, when signInDetails can be empty)
+    let email = signInDetails?.loginId ?? '';
+    try {
+      const attributes = await fetchUserAttributes();
+      email = attributes.email ?? email;
+    } catch {
+      // Offline: keep the loginId rather than failing the whole sign-in
     }
+    return mapUser(userId, email);
+  } catch {
+    return null; // getCurrentUser throws when nobody is signed in
   }
-  return 'Something went wrong. Please try again.';
 }
 
+/**
+ * Converts Cognito / Amplify error names to messages people can act on.
+ * Amplify throws AuthError objects whose `name` is Cognito's exception name.
+ */
+function formatAuthError(error: unknown): string {
+  const name = error instanceof Error ? error.name : '';
+  switch (name) {
+    case 'UsernameExistsException':
+      return 'An account with this email already exists.';
+    case 'InvalidPasswordException':
+      return 'Password must be at least 8 characters and include a lowercase letter and a number.';
+    case 'InvalidParameterException':
+      return 'Please check the email and password and try again.';
+    case 'NotAuthorizedException':
+    case 'UserNotFoundException':
+      return 'Incorrect email or password.';
+    case 'CodeMismatchException':
+      return "That code doesn't match. Check the email and try again.";
+    case 'ExpiredCodeException':
+      return 'That code has expired. Tap "Send a new code".';
+    case 'LimitExceededException':
+    case 'TooManyRequestsException':
+    case 'TooManyFailedAttemptsException':
+      return 'Too many attempts. Please try again later.';
+    case 'NetworkError':
+      return 'Network error. Please check your connection.';
+    case 'UserAlreadyAuthenticatedException':
+      return "You're already signed in.";
+    default:
+      console.warn('[AuthService] Unhandled auth error:', name, error);
+      return 'Something went wrong. Please try again.';
+  }
+}
+
+/**
+ * Creates the account. Cognito then emails a code, and the account can't
+ * sign in until confirmSignUp gets it. `autoSignIn` tells Amplify to sign the
+ * person in by itself once the code is confirmed, so they don't retype the
+ * password
+ */
 async function signUp(
   email: string,
   password: string,
-): Promise<ServiceResult<User>> {
+): Promise<ServiceResult<SignUpOutcome>> {
   try {
-    const credential = await createUserWithEmailAndPassword(
-      getFirebaseAuth(),
-      email,
+    ensureAmplifyConfigured();
+    const { nextStep } = await amplifySignUp({
+      username: email,
       password,
-    );
-    return { success: true, data: mapFirebaseUser(credential.user) };
+      options: { userAttributes: { email }, autoSignIn: true },
+    });
+    return {
+      success: true,
+      data:
+        nextStep.signUpStep === 'CONFIRM_SIGN_UP' ? 'confirmEmail' : 'signedIn',
+    };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    return { success: false, error: formatAuthError(error) };
+  }
+}
+
+/**
+ * Checks the emailed code, then finishes the automatic sign-in that signUp
+ * set up. Returns the user, or null when the account is confirmed but the
+ * person needs to sign in themselves (for example, the app was closed
+ * between sign-up and confirming, which drops the remembered password)
+ */
+async function confirmSignUp(
+  email: string,
+  code: string,
+): Promise<ServiceResult<User | null>> {
+  try {
+    ensureAmplifyConfigured();
+    const { nextStep } = await amplifyConfirmSignUp({
+      username: email,
+      confirmationCode: code.trim(),
+    });
+    if (nextStep.signUpStep !== 'COMPLETE_AUTO_SIGN_IN') {
+      return { success: true, data: null };
+    }
+    try {
+      await autoSignIn();
+      return { success: true, data: await loadCurrentUser() };
+    } catch {
+      return { success: true, data: null };
+    }
+  } catch (error) {
+    return { success: false, error: formatAuthError(error) };
+  }
+}
+
+async function resendSignUpCode(email: string): Promise<ServiceResult<void>> {
+  try {
+    ensureAmplifyConfigured();
+    await amplifyResendSignUpCode({ username: email });
+    return { success: true, data: undefined };
+  } catch (error) {
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
 async function signIn(
   email: string,
   password: string,
-): Promise<ServiceResult<User>> {
+): Promise<ServiceResult<SignInOutcome>> {
   try {
-    const credential = await signInWithEmailAndPassword(
-      getFirebaseAuth(),
-      email,
+    ensureAmplifyConfigured();
+    const { isSignedIn, nextStep } = await amplifySignIn({
+      username: email,
       password,
-    );
-    return { success: true, data: mapFirebaseUser(credential.user) };
+    });
+    if (nextStep.signInStep === 'CONFIRM_SIGN_UP') {
+      // Signed up but never entered the code: send a fresh one
+      await amplifyResendSignUpCode({ username: email });
+      return { success: true, data: { status: 'confirmEmail' } };
+    }
+    const user = isSignedIn ? await loadCurrentUser() : null;
+    if (!user) {
+      console.warn(
+        '[AuthService] Unexpected sign-in step:',
+        nextStep.signInStep,
+      );
+      return {
+        success: false,
+        error: 'Something went wrong. Please try again.',
+      };
+    }
+    return { success: true, data: { status: 'signedIn', user } };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
 async function signOut(): Promise<ServiceResult<void>> {
   try {
-    await firebaseSignOut(getFirebaseAuth());
+    ensureAmplifyConfigured();
+    await amplifySignOut();
     return { success: true, data: undefined };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
 /**
- * Changes the user's password.
- * Re-authenticates with the current password first (required by Firebase).
+ * Changes the password. Cognito checks the current password itself, so
+ * there's no separate re-authentication step like Firebase needed
  */
 async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<ServiceResult<void>> {
   try {
-    const currentUser = getFirebaseAuth().currentUser;
-    if (!currentUser || !currentUser.email) {
-      return { success: false, error: 'No authenticated user found.' };
-    }
-
-    const credential = EmailAuthProvider.credential(
-      currentUser.email,
-      currentPassword,
-    );
-    await reauthenticateWithCredential(currentUser, credential);
-    await updatePassword(currentUser, newPassword);
+    ensureAmplifyConfigured();
+    await updatePassword({ oldPassword: currentPassword, newPassword });
     return { success: true, data: undefined };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    // Here NotAuthorizedException means the *current* password was wrong
+    if (error instanceof Error && error.name === 'NotAuthorizedException') {
+      return { success: false, error: 'Your current password is incorrect.' };
+    }
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
 /**
- * Permanently deletes the signed-in user's Firebase account.
- * Firebase only deletes an account the user signed in to recently, so this
- * re-authenticates with their password first, the same way changePassword
- * does. Deleting also signs the user out, so RootNavigator's
- * onAuthStateChanged listener switches the app to the sign-in screens.
+ * Permanently deletes the account and everything synced to the cloud.
+ *
+ * The sync API's DELETE /me removes the person's data first and then their
+ * Cognito account, in that order, on the server. Doing both there means a
+ * dropped connection can't leave data behind with no account to remove it
+ * from. Without a sync API (local builds) there's no cloud data, so the app
+ * deletes just the account. Either way the person ends up signed out; the
+ * caller clears authStore so RootNavigator shows the sign-in screens.
  * Apple requires in-app account deletion for any app that lets people create
  * an account (App Review Guideline 5.1.1(v))
  */
-async function deleteAccount(password: string): Promise<ServiceResult<void>> {
+async function deleteAccount(): Promise<ServiceResult<void>> {
   try {
-    const currentUser = getFirebaseAuth().currentUser;
-    if (!currentUser || !currentUser.email) {
-      return { success: false, error: 'No authenticated user found.' };
+    ensureAmplifyConfigured();
+    if (SYNC_API_URL) {
+      const token = await getAccessToken();
+      if (!token) {
+        return {
+          success: false,
+          error: 'Please sign in again, then try deleting your account.',
+        };
+      }
+      const result = await SyncApi.deleteMe(token);
+      if (!result.success) return result;
+      // The account no longer exists, so this only clears the saved tokens.
+      // Revoking them can fail for the same reason, which is fine
+      // The caller also clears authStore, in case this fails before Amplify
+      // announces the sign-out
+      await amplifySignOut().catch(() => undefined);
+    } else {
+      await deleteUser(); // Also signs out
     }
-
-    const credential = EmailAuthProvider.credential(
-      currentUser.email,
-      password,
-    );
-    await reauthenticateWithCredential(currentUser, credential);
-    await deleteUser(currentUser);
     return { success: true, data: undefined };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
-async function sendPasswordResetEmail(
+/** Step 1 of "forgot password": Cognito emails a reset code. */
+async function requestPasswordReset(
   email: string,
 ): Promise<ServiceResult<void>> {
   try {
-    await firebaseSendPasswordResetEmail(getFirebaseAuth(), email);
+    ensureAmplifyConfigured();
+    await resetPassword({ username: email });
     return { success: true, data: undefined };
   } catch (error) {
-    return { success: false, error: formatFirebaseError(error) };
+    return { success: false, error: formatAuthError(error) };
   }
 }
 
-function getCurrentUser(): User | null {
-  const firebaseUser = getFirebaseAuth().currentUser;
-  return firebaseUser ? mapFirebaseUser(firebaseUser) : null;
+/** Step 2 of "forgot password": the emailed code plus the new password. */
+async function confirmPasswordReset(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<ServiceResult<void>> {
+  try {
+    ensureAmplifyConfigured();
+    await confirmResetPassword({
+      username: email,
+      confirmationCode: code.trim(),
+      newPassword,
+    });
+    return { success: true, data: undefined };
+  } catch (error) {
+    return { success: false, error: formatAuthError(error) };
+  }
 }
 
 /**
- * Subscribe to auth state changes.
- * Returns an unsubscribe function — call it on cleanup to prevent memory leaks.
+ * The signed-in person's Cognito access token, for the Authorization header
+ * of sync API calls. Amplify refreshes it first if it's about to expire.
+ * Null when nobody is signed in or the refresh failed (for example, offline)
+ */
+async function getAccessToken(): Promise<string | null> {
+  try {
+    ensureAmplifyConfigured();
+    const { tokens } = await fetchAuthSession();
+    return tokens?.accessToken?.toString() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calls back with the current user right away (or null), then again whenever
+ * someone signs in or out. Amplify announces those on its "Hub" event bus.
+ * Returns an unsubscribe function: call it on cleanup to prevent leaks
  */
 function onAuthStateChanged(callback: (user: User | null) => void): () => void {
-  return firebaseOnAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
-    callback(firebaseUser ? mapFirebaseUser(firebaseUser) : null);
+  ensureAmplifyConfigured();
+  let active = true;
+  const report = async () => {
+    const user = await loadCurrentUser();
+    if (active) callback(user);
+  };
+
+  report();
+  const stopListening = Hub.listen('auth', ({ payload }) => {
+    switch (payload.event) {
+      case 'signedIn':
+        report();
+        break;
+      // Not 'tokenRefresh_failure': Amplify sends that when a refresh fails
+      // offline too, and a podcast app has to keep working on the subway
+      case 'signedOut':
+        if (active) callback(null);
+        break;
+    }
   });
+
+  return () => {
+    active = false;
+    stopListening();
+  };
 }
 
 export const AuthService = {
   signUp,
+  confirmSignUp,
+  resendSignUpCode,
   signIn,
   signOut,
   changePassword,
   deleteAccount,
-  sendPasswordResetEmail,
-  getCurrentUser,
+  requestPasswordReset,
+  confirmPasswordReset,
+  getAccessToken,
   onAuthStateChanged,
 };

@@ -71,26 +71,30 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-// Mock Firebase config and auth to prevent real Firebase initialization in tests
-jest.mock('./src/config/firebase', () => ({
-  auth: { currentUser: null },
+// Mock Amplify Auth so tests never reach Cognito. Individual tests program
+// these with mockResolvedValue / mockRejectedValue
+jest.mock('aws-amplify', () => ({
+  Amplify: { configure: jest.fn() },
 }));
 
-jest.mock('firebase/auth', () => ({
-  createUserWithEmailAndPassword: jest.fn(),
-  signInWithEmailAndPassword: jest.fn(),
+jest.mock('aws-amplify/auth', () => ({
+  signUp: jest.fn(),
+  confirmSignUp: jest.fn(),
+  resendSignUpCode: jest.fn(),
+  autoSignIn: jest.fn(),
+  signIn: jest.fn(),
   signOut: jest.fn(),
   updatePassword: jest.fn(),
-  reauthenticateWithCredential: jest.fn(),
-  EmailAuthProvider: { credential: jest.fn() },
-  sendPasswordResetEmail: jest.fn(),
-  onAuthStateChanged: jest.fn(() => jest.fn()),
-  initializeAuth: jest.fn(),
-  getReactNativePersistence: jest.fn(),
+  deleteUser: jest.fn(),
+  resetPassword: jest.fn(),
+  confirmResetPassword: jest.fn(),
+  getCurrentUser: jest.fn(() => Promise.reject(new Error('No user'))),
+  fetchUserAttributes: jest.fn(),
+  fetchAuthSession: jest.fn(() => Promise.resolve({ tokens: undefined })),
 }));
 
-jest.mock('firebase/app', () => ({
-  initializeApp: jest.fn(),
+jest.mock('aws-amplify/utils', () => ({
+  Hub: { listen: jest.fn(() => jest.fn()) },
 }));
 
 // Mock safe area insets with the library's official jest mock (insets of 0;

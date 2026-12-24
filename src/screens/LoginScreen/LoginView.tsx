@@ -19,11 +19,12 @@ import { useThemeColors, useThemedStyles } from '../../hooks';
 export const LoginView = ({
   onSignUpPress,
   onForgotPasswordPress,
+  onNeedsConfirmation,
 }: LoginViewProps) => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   const authStyles = useThemedStyles(createAuthStyles);
-  const viewModel = useLoginViewModel();
+  const viewModel = useLoginViewModel(onNeedsConfirmation);
 
   return (
     <KeyboardAvoidingView
