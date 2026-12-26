@@ -2,7 +2,7 @@
 
 Everything K-Pod runs in AWS, written as code with the AWS CDK (Cloud
 Development Kit). `pnpm cdk deploy` turns `lib/backend-stack.ts` into real
-AWS resources in **us-east-2 (Ohio)**.
+AWS resources in **us-west-2 (Oregon)**.
 
 ## What's in it
 
