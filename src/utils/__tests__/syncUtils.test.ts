@@ -4,6 +4,8 @@ import {
   fingerprint,
   mergeFirstSync,
   mergePlayed,
+  mergePositions,
+  newestPositions,
   toSyncedHistory,
   toSyncedPlayed,
   toSyncedQueue,
@@ -108,6 +110,32 @@ describe('played', () => {
 
     expect(updated?.[0].episodes.map((ep) => ep.played)).toEqual([false, true]);
     expect(applySyncedPlayed(updated!, { a: ['2'] })).toBeNull();
+  });
+});
+
+describe('positions', () => {
+  it('keeps the most recent save for each episode', () => {
+    expect(
+      mergePositions(
+        { a: { seconds: 1, savedAt: 10 }, b: { seconds: 2, savedAt: 30 } },
+        { a: { seconds: 9, savedAt: 20 }, b: { seconds: 8, savedAt: 5 } },
+      ),
+    ).toEqual({
+      a: { seconds: 9, savedAt: 20 },
+      b: { seconds: 2, savedAt: 30 },
+    });
+  });
+
+  it('trims to the most recently saved episodes', () => {
+    const trimmed = newestPositions(
+      {
+        old: { seconds: 1, savedAt: 1 },
+        mid: { seconds: 2, savedAt: 2 },
+        new: { seconds: 3, savedAt: 3 },
+      },
+      2,
+    );
+    expect(Object.keys(trimmed).sort()).toEqual(['mid', 'new']);
   });
 });
 

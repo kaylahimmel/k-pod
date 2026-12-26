@@ -613,7 +613,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 - [ ] `pnpm prebuild:clean`, then test on a phone: sign up (code email arrives), sign in, subscribe, sign in on a second phone or simulator and see it sync, forgot password, delete account
 - [ ] make the App Review demo account the same way as the test user, and enter it in App Store Connect
 - [ ] App Store privacy label: add "Other User Content" (linked, app functionality); email and user ID stay
-- [ ] later: move Cognito email to Amazon SES before 50 sign-up/reset emails a day; consider syncing playback positions
+- [ ] later: move Cognito email to Amazon SES before 50 sign-up/reset emails a day; playback positions now sync (PR after #58)
 - [x] add a real privacy policy URL (`docs/privacy.md`; goes live once GitHub Pages is on)
 
 ### 11.1 Functional Testing

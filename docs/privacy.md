@@ -14,8 +14,8 @@ to your information when you use the K-Pod app.
 
 K-Pod stores two kinds of information about you: your account (the email
 address and password you sign in with) and a copy of your library (your
-subscriptions, queue, played episodes, listening history and settings), so it
-can follow you to a new phone. Both are stored with Amazon Web Services in the
+subscriptions, queue, played episodes, playback positions, listening history
+and settings), so it can follow you to a new phone. Both are stored with Amazon Web Services in the
 United States. We don't run analytics, ads or trackers, and we don't sell or
 share data. You can delete your account and everything stored with it in the
 app at any time.
@@ -43,6 +43,8 @@ account ID:
   their episode lists)
 - Your queue, including each queued episode's details
 - Which episodes you've played
+- How far into each episode you got (your 500 most recent), so you can pick
+  up where you left off on another device
 - Your listening history (up to your 300 most recent episodes)
 - Your settings, such as playback speed, skip lengths and dark mode.
   Notification choices aren't synced; each phone keeps its own.
@@ -64,7 +66,6 @@ Your phone also keeps its own copy of your library, so K-Pod works offline,
 plus things that never leave it:
 
 - Each podcast's episode list, downloaded from the podcast's own feed
-- How far into each episode you are (playback positions)
 - Your notification choices
 
 Deleting the app deletes all of this. **Settings > Reset All Settings**

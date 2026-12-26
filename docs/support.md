@@ -34,8 +34,8 @@ password in the app.
 and confirm. This deletes your account and your synced library.
 
 **How do I get my podcasts on a new phone?** Install K-Pod and sign in with
-the same email. Your subscriptions, queue, played episodes, history and
-settings sync over within a few seconds; episode lists then load from each
+the same email. Your subscriptions, queue, played episodes, playback
+positions, history and settings sync over within a few seconds; episode lists then load from each
 podcast's feed.
 
 **Where's my data?** Your account and a synced copy of your library are
