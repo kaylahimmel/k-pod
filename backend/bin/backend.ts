@@ -3,7 +3,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { BackendStack } from '../lib/backend-stack';
 
 const account = process.env.CDK_DEFAULT_ACCOUNT;
-const region = 'us-west-2';
+const region = 'us-east-2';
 
 const app = new cdk.App();
 

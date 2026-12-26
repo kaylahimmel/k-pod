@@ -16,7 +16,7 @@ fi
 POOL_ID="$1"
 EMAIL="$2"
 PASSWORD="$3"
-REGION="us-west-2"
+REGION="us-east-2"
 
 # An admin-created account skips the sign-up email. SUPPRESS stops Cognito
 # sending its "you've been invited" email; email_verified lets the test user
