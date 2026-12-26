@@ -12,7 +12,7 @@ const bars = (fill, scale = 1) =>
     return `<rect x="${x}" y="${512 - h / 2}" width="${W * scale}" height="${h}" rx="${(W * scale) / 2}" fill="${fill}"/>`;
   }).join('');
 const defs = `<defs>
-  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E35FD6"/><stop offset="0.55" stop-color="#B44CF0"/><stop offset="1" stop-color="#4527B8"/></linearGradient>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E35FD6"/><stop offset="0.3" stop-color="#B44CF0"/><stop offset="0.68" stop-color="#6E34D8"/><stop offset="1" stop-color="#4527B8"/></linearGradient>
   <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
 module.exports = {
