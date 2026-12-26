@@ -1,0 +1,9 @@
+# GitHub Pages site for K-Pod's public pages (privacy policy, terms, support).
+# Turn it on in the repo's Settings > Pages: "Deploy from a branch", main, /docs.
+# The App Store needs the privacy policy and support pages at public URLs.
+title: K-Pod
+description: A podcast player by Bespoke Bits
+theme: jekyll-theme-minimal
+# Shown on every page as the way to reach us. Set before publishing.
+contact_email: REPLACE_WITH_SUPPORT_EMAIL
+company: Bespoke Bits LLC

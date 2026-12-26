@@ -2,9 +2,11 @@ import { useCallback } from 'react';
 import { useExternalLink } from '../../hooks';
 import { LegalViewModelReturn } from './Legal.types';
 
-// Placeholder URLs for legal pages (TO-DO: replace with the real pages)
-export const PRIVACY_POLICY_URL = 'https://example.com/privacy';
-export const TERMS_OF_SERVICE_URL = 'https://example.com/terms';
+// Served by GitHub Pages from the repo's docs/ folder. The App Store listing
+// links the same privacy page, so change both together if the pages move
+const LEGAL_SITE_URL = 'https://kaylahimmel.github.io/k-pod';
+export const PRIVACY_POLICY_URL = `${LEGAL_SITE_URL}/privacy/`;
+export const TERMS_OF_SERVICE_URL = `${LEGAL_SITE_URL}/terms/`;
 
 /**
  * ViewModel hook for the Legal screen (opened from Settings -> Legal).

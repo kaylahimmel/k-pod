@@ -1,5 +1,5 @@
 # Each of the four tabs opens by its VoiceOver name and shows its screen.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 tags:
   - accessibility
 ---

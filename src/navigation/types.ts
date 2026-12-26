@@ -44,6 +44,7 @@ export type SettingsStackParamList = {
   AppInfo: undefined;
   ListeningHistory: undefined;
   ChangePassword: undefined;
+  DeleteAccount: undefined;
 };
 
 // Every Settings stack screen except Settings itself: the pages its rows open
@@ -128,6 +129,14 @@ export type ListeningHistoryScreenProps = CompositeScreenProps<
 
 export type ChangePasswordScreenProps = CompositeScreenProps<
   NativeStackScreenProps<SettingsStackParamList, 'ChangePassword'>,
+  CompositeScreenProps<
+    BottomTabScreenProps<BottomTabParamList, 'SettingsTab'>,
+    NativeStackScreenProps<RootStackParamList>
+  >
+>;
+
+export type DeleteAccountScreenProps = CompositeScreenProps<
+  NativeStackScreenProps<SettingsStackParamList, 'DeleteAccount'>,
   CompositeScreenProps<
     BottomTabScreenProps<BottomTabParamList, 'SettingsTab'>,
     NativeStackScreenProps<RootStackParamList>

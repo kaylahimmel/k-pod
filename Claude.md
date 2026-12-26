@@ -300,7 +300,7 @@ RootNavigator
 - **One name per control.** A visible label above a field ("Password") or beside a switch ("Dark Mode") is hidden from accessibility (`accessibilityElementsHidden` + `importantForAccessibility='no-hide-descendants'`) because the `TextInput`/`Switch` carries the same `accessibilityLabel`. Otherwise VoiceOver reads it twice and Maestro, whose text matching ignores case, can tap the label instead of the field (this broke sign-in in the first CI run). Query those fields with `getByLabelText`; `getByText(..., { includeHiddenElements: true })` still finds the visible label
 - CI secrets: `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` (a Firebase test user used only by CI) and the six `EXPO_PUBLIC_FIREBASE_*` values (read at bundle time). Forks don't get secrets, so the job skips their pull requests. On failure only Maestro's screenshots are uploaded, because its logs contain the typed password
 - `discover-and-play.yaml` is tagged `network` (it searches Apple's podcast directory and loads a real feed); skip it offline with `--exclude-tags network`
-- `appId` in each flow and `APP_ID` in the workflow are `com.anonymous.kpod`; change all of them with the bundle ID
+- `appId` in each flow and `APP_ID` in the workflow are `dev.bespokebits.kpod`, matching `ios.bundleIdentifier` in `app.json`; change all of them together
 - Run locally: `brew install maestro` (needs Java 17+), `npx expo run:ios --configuration Release`, then `pnpm e2e -e E2E_TEST_EMAIL=you@example.com -e E2E_TEST_PASSWORD=...`. `maestro studio` opens a browser view of the screen's elements and their names, which is the quickest way to write a new step
 
 ### Test Mocks
@@ -315,6 +315,17 @@ RootNavigator
 - When a ViewModel depends on a **single store directly**, set state via `store.setState({})` instead (see QueueViewModel.test.ts)
 - Async `useEffect` state updates (e.g., loading user data) will produce non-blocking `act()` warnings; use `waitFor()` in tests that assert on post-effect state
 - `usePlaybackController` is the central hub for all audio playback and history tracking — detailed playback tests live in `src/hooks/__tests__/usePlaybackController.test.ts`
+
+## Release (App Store)
+
+- **Builds** go through EAS Build (`eas.json`). `production` makes the App Store build; `preview` makes an internal build for registered devices. Build numbers live on EAS (`cli.appVersionSource: "remote"`) and go up on every production build, so `ios.buildNumber` isn't in `app.json`. Bump `version` in `app.json` for each App Store release
+- **Bundle ID** is `dev.bespokebits.kpod` (iOS and Android). It's permanent once the app exists in App Store Connect. Maestro's `appId` and the e2e workflow's `APP_ID` must match it
+- **Accounts** are behind `ACCOUNTS_ENABLED` in `src/config/features.ts`, on for the first release (Kayla's choice). Settings has **Delete Account** (re-authenticates, then deletes the Firebase user), which Apple requires in any app that creates accounts (guideline 5.1.1(v)). Production builds need the six `EXPO_PUBLIC_FIREBASE_*` values as EAS environment variables (`eas env:create`). Setting the flag to `false` opens the app straight to the tabs and hides the account rows; then also uncomment `excludeTags: [accounts]` in `.maestro/config.yaml`. App Review needs a demo account's email and password in App Store Connect
+- **Firebase starts lazily** (`getFirebaseAuth()` in `src/config/firebase.ts`). Don't initialize it at import time: without keys `initializeAuth` throws and the app crashes at launch
+- **Privacy manifest** is `ios.privacyManifests` in `app.json`. It lists the "required reason" APIs from React Native, AsyncStorage and the Expo modules (their own `PrivacyInfo.xcprivacy` files under `node_modules/*/ios`). After adding a native dependency, check its `PrivacyInfo.xcprivacy` and copy any new reasons in. `NSPrivacyCollectedDataTypes` declares the email address and user ID that Firebase Auth keeps (linked to the user, app functionality only). Change it, `docs/privacy.md` and the App Store privacy label together
+- **No microphone**: `expo-audio`'s plugin options (`microphonePermission: false`, `recordAudioAndroid: false`) keep the microphone usage text and `RECORD_AUDIO` out of the build. Apple asks about any permission string an app ships
+- **Store listing** text is `store.config.json`, uploaded with `eas metadata:push` (and pulled back with `eas metadata:pull`). Reviewer contact details are entered in App Store Connect, not committed
+- **Public pages** (privacy policy, terms, support) are Markdown in `docs/`, served by GitHub Pages at `https://kaylahimmel.github.io/k-pod/`. Settings > Legal and `store.config.json` link them. The contact email is `contact_email` in `docs/_config.yml`
 
 ## Common Commands
 

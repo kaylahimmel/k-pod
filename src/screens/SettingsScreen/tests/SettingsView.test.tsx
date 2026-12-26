@@ -7,12 +7,22 @@ import { createMockAppSettings, createMockPodcast } from '../../../__mocks__';
 
 jest.spyOn(Alert, 'alert');
 
+// Accounts can be switched off in config/features.ts. These tests pin it on,
+// and 'with accounts switched off' covers the other state
+let mockAccountsEnabled = true;
+jest.mock('../../../config/features', () => ({
+  get ACCOUNTS_ENABLED() {
+    return mockAccountsEnabled;
+  },
+}));
+
 describe('SettingsView', () => {
   const defaultSettings = createMockAppSettings();
   const mockOnNavigate = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAccountsEnabled = true;
     settingsStore.setState({
       settings: defaultSettings,
     });
@@ -30,6 +40,7 @@ describe('SettingsView', () => {
       ['Legal', 'Legal'],
       ['App Information', 'AppInfo'],
       ['Change Password', 'ChangePassword'],
+      ['Delete Account', 'DeleteAccount'],
     ])('should open %s when its row is pressed', (label, page) => {
       const { getByText } = renderSettingsView();
 
@@ -126,6 +137,7 @@ describe('SettingsView', () => {
         'App Information',
         'Change Password',
         'Sign Out',
+        'Delete Account',
         'Reset All Settings',
       ];
 
@@ -161,6 +173,39 @@ describe('SettingsView', () => {
         'Are you sure you want to sign out?',
         expect.any(Array),
       );
+    });
+  });
+
+  describe('with accounts switched off', () => {
+    beforeEach(() => {
+      mockAccountsEnabled = false;
+    });
+
+    it('should hide the account header and every account row', () => {
+      const { queryByText } = renderSettingsView();
+
+      for (const text of [
+        'Not signed in',
+        'Change Password',
+        'Sign Out',
+        'Delete Account',
+      ]) {
+        expect(queryByText(text)).toBeNull();
+      }
+    });
+
+    it('should still show the stats and every other row', () => {
+      const { getByText } = renderSettingsView();
+
+      for (const text of [
+        'Listening Time',
+        'Listening History',
+        'Legal',
+        'App Information',
+        'Reset All Settings',
+      ]) {
+        expect(getByText(text)).toBeTruthy();
+      }
     });
   });
 });

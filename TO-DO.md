@@ -585,13 +585,13 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 ### MVP for Testflight releases
 
-- [ ] Move the episode cache out of AsyncStorage before TestFlight (Android 2 MB read limit)
-- [ ] add and configure an eas.json
-- [ ] add Firebase keys to EAS
+- [ ] Move the episode cache out of AsyncStorage before the Android release (Android 2 MB read limit; iOS has no such limit, so it doesn't block the App Store)
+- [x] add and configure an eas.json
+- [ ] add Firebase keys to EAS (`eas env:create`, production environment)
 - [ ] get a paid Apple Development account with Bespoke Bits using the <kayla@bespokebits.dev> email
-- [ ] get a real bundle ID and update the app.json (will likely be `dev.bespokebits.kpod`)
+- [x] get a real bundle ID and update the app.json (`dev.bespokebits.kpod`; still needs registering in the Apple Developer account)
 - [ ] test notifications on physical iPhone once I have a paid Apple Developer account with Bespoke Bits
-- [ ] add Maestro automation testing
+- [x] add Maestro automation testing
 - [ ] create CI workflow to run tests in the pipeline
 - [ ] create code review workflow that runs on every opened PR
 - [ ] move .env to GitHub Secrets
@@ -600,8 +600,8 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [ ] swap Google Firebase auth for AWS Cognito auth
 - [ ] add AWS DynamoDB for cloud-hosted storage, rather than fully on-device storage
-- [ ] add in-app account deletion
-- [ ] add a real privacy policy URL
+- [x] add in-app account deletion (Settings > Delete Account; must also delete cloud data once sync exists)
+- [x] add a real privacy policy URL (`docs/privacy.md`; goes live once GitHub Pages is on)
 
 ### 11.1 Functional Testing
 

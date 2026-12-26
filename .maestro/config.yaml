@@ -2,3 +2,7 @@
 # this folder (not the ones in subflows/, which other flows call with runFlow).
 flows:
   - '*'
+# Flows tagged `accounts` need ACCOUNTS_ENABLED in src/config/features.ts.
+# If that's ever switched off, skip them here:
+# excludeTags:
+#   - accounts

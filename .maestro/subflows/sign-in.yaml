@@ -1,13 +1,27 @@
-# Starts the app with no saved data and signs in as the CI test user.
+# Starts the app with no saved data and waits for the tab bar.
+#
+# With accounts switched on (ACCOUNTS_ENABLED in src/config/features.ts) the
+# app opens on the sign-in screen, so this signs in as the CI test user first.
 # E2E_TEST_EMAIL and E2E_TEST_PASSWORD come from `maestro test -e ...`
 # (the e2e workflow passes the repository secrets of the same names).
+# With accounts off, the app opens straight to the tabs and the sign-in step
+# is skipped.
 #
 # Every tap finds its target by the name VoiceOver reads (accessibilityLabel),
 # so a control without one fails the flow.
-appId: com.anonymous.kpod
+appId: dev.bespokebits.kpod
 ---
-- runFlow: enter-credentials.yaml
+- launchApp:
+    clearState: true
+    clearKeychain: true
 # React Navigation names each tab "<label>, tab, <n> of 4" on iOS
+- extendedWaitUntil:
+    visible: 'Library, tab.*|Email address'
+    timeout: 60000
+- runFlow:
+    when:
+      visible: 'Email address'
+    file: enter-credentials.yaml
 - extendedWaitUntil:
     visible: 'Library, tab.*'
     timeout: 30000
