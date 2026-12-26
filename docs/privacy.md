@@ -36,7 +36,7 @@ sent by AWS. AWS's privacy notice applies to how it runs the service:
 ## Your synced library
 
 While you're signed in, K-Pod saves a copy of the following to our cloud
-storage (Amazon DynamoDB, in AWS's US East (Ohio) region), linked to your
+storage (Amazon DynamoDB, in AWS's US West (Oregon) region), linked to your
 account ID:
 
 - The podcasts you subscribe to (name, author, artwork and feed address, not
