@@ -2,7 +2,7 @@
 // K's arms. Bars are evenly spaced and the whole mark is centered in 1024.
 const PITCH = 116; // bar centre to bar centre
 const W = 64; // bar width (gap = PITCH - W = 52)
-const HEIGHTS = [460, 130, 200, 280, 360, 440]; // stem, then the wave
+const HEIGHTS = [600, 176, 272, 380, 490, 600]; // stem, then the wave
 const span = PITCH * (HEIGHTS.length - 1) + W;
 const left = (1024 - span) / 2;
 const bars = (fill, scale = 1) =>
