@@ -218,6 +218,27 @@ describe('AuthService', () => {
       });
     });
 
+    it('logs the cause Amplify hides inside an Unknown error', async () => {
+      const cause = new Error("'@aws-amplify/react-native' isn't linked");
+      const unknown = Object.assign(new Error('An unknown error'), {
+        name: 'Unknown',
+        underlyingError: cause,
+      });
+      (signIn as jest.Mock).mockRejectedValue(unknown);
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await AuthService.signIn('test@example.com', 'password1')).toEqual(
+        { success: false, error: 'Something went wrong. Please try again.' },
+      );
+      expect(warn).toHaveBeenCalledWith(
+        '[AuthService] Unhandled auth error:',
+        'Unknown',
+        unknown,
+        cause,
+      );
+      warn.mockRestore();
+    });
+
     it('fails on a sign-in step the app does not support', async () => {
       (signIn as jest.Mock).mockResolvedValue({
         isSignedIn: false,
