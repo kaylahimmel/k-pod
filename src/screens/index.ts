@@ -3,6 +3,7 @@ export * from './AppInfoScreen/AppInfoScreen';
 export * from './ChangePasswordScreen/ChangePasswordScreen';
 export * from './DeleteAccountScreen/DeleteAccountScreen';
 export * from './ForgotPasswordScreen/ForgotPasswordScreen';
+export * from './ConfirmSignUpScreen/ConfirmSignUpScreen';
 export * from './LoginScreen/LoginScreen';
 export * from './SignUpScreen/SignUpScreen';
 export * from './DiscoverScreen/DiscoverScreen';

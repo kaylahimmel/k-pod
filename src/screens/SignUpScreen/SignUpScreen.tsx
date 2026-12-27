@@ -7,5 +7,17 @@ export const SignUpScreen = ({ navigation }: SignUpScreenProps) => {
     navigation.navigate('Login');
   }, [navigation]);
 
-  return <SignUpView onSignInPress={handleSignInPress} />;
+  const handleNeedsConfirmation = useCallback(
+    (email: string) => {
+      navigation.navigate('ConfirmSignUp', { email });
+    },
+    [navigation],
+  );
+
+  return (
+    <SignUpView
+      onSignInPress={handleSignInPress}
+      onNeedsConfirmation={handleNeedsConfirmation}
+    />
+  );
 };

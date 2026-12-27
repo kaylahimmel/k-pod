@@ -10,12 +10,19 @@ export function validateEmail(email: string): string | null {
   return null;
 }
 
+export const PASSWORD_RULES_MESSAGE =
+  'Password must be at least 8 characters and include a lowercase letter and a number.';
+
 /**
- * Validates that a password meets the minimum length requirement (6 characters).
- * Returns an error message string, or null if valid.
+ * Checks a new password against the Cognito user pool's password policy
+ * (backend/lib/backend-stack.ts: 8+ characters, a lowercase letter, a digit).
+ * Cognito checks again on its side; this just catches it before a network
+ * round trip. Returns an error message string, or null if valid.
  */
 export function validatePasswordMinLength(password: string): string | null {
-  if (password.length < 6) return 'Password must be at least 6 characters.';
+  if (password.length < 8 || !/[a-z]/.test(password) || !/\d/.test(password)) {
+    return PASSWORD_RULES_MESSAGE;
+  }
   return null;
 }
 

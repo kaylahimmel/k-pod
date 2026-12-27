@@ -10,6 +10,7 @@ export type AuthStackParamList = {
   Login: undefined;
   SignUp: undefined;
   ForgotPassword: undefined;
+  ConfirmSignUp: { email: string }; // The address the code was sent to
 };
 
 export type LibraryStackParamList = {
@@ -174,6 +175,11 @@ export type SignUpScreenProps = NativeStackScreenProps<
 export type ForgotPasswordScreenProps = NativeStackScreenProps<
   AuthStackParamList,
   'ForgotPassword'
+>;
+
+export type ConfirmSignUpScreenProps = NativeStackScreenProps<
+  AuthStackParamList,
+  'ConfirmSignUp'
 >;
 
 declare global {

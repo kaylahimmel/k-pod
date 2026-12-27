@@ -16,11 +16,14 @@ import { createStyles } from './SignUp.styles';
 import { createStyles as createAuthStyles } from '../../styles/auth.styles';
 import { useThemeColors, useThemedStyles } from '../../hooks';
 
-export const SignUpView = ({ onSignInPress }: SignUpViewProps) => {
+export const SignUpView = ({
+  onSignInPress,
+  onNeedsConfirmation,
+}: SignUpViewProps) => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   const authStyles = useThemedStyles(createAuthStyles);
-  const viewModel = useSignUpViewModel();
+  const viewModel = useSignUpViewModel(onNeedsConfirmation);
 
   return (
     <KeyboardAvoidingView
@@ -88,7 +91,7 @@ export const SignUpView = ({ onSignInPress }: SignUpViewProps) => {
                 style={authStyles.input}
                 value={viewModel.password}
                 onChangeText={viewModel.handlePasswordChange}
-                placeholder='Min. 6 characters'
+                placeholder='8+ characters, with a number'
                 placeholderTextColor={colors.textSecondary}
                 secureTextEntry
                 returnKeyType='next'

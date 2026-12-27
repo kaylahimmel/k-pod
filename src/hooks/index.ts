@@ -8,3 +8,4 @@ export * from './usePlaybackController';
 export * from './useHistoryStore';
 export * from './useExternalLink';
 export * from './useThemeColors';
+export * from './useCloudSync';

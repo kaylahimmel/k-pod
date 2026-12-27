@@ -19,7 +19,11 @@ jest.mock('../LoginViewModel', () => ({
 describe('LoginView accessibility', () => {
   const renderView = () =>
     render(
-      <LoginView onSignUpPress={jest.fn()} onForgotPasswordPress={jest.fn()} />,
+      <LoginView
+        onSignUpPress={jest.fn()}
+        onForgotPasswordPress={jest.fn()}
+        onNeedsConfirmation={jest.fn()}
+      />,
     );
 
   // VoiceOver read the visible "Password" label and then the field named

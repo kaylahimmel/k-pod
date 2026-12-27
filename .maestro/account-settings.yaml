@@ -25,6 +25,5 @@ tags:
     direction: DOWN
 - waitForAnimationToEnd
 - tapOn: 'Delete Account.*'
-- assertVisible: 'Password'
 - assertVisible: 'Delete account'
 - tapOn: 'Go back'

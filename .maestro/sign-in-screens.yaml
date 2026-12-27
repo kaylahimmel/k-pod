@@ -29,7 +29,7 @@ tags:
     timeout: 10000
 - tapOn: 'Forgot password'
 - extendedWaitUntil:
-    visible: 'Send reset email'
+    visible: 'Send reset code'
     timeout: 10000
 - assertVisible: 'Email address'
 - tapOn:

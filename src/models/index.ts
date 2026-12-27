@@ -10,3 +10,4 @@ export * from './RSSFeed.types';
 export * from './ServiceResult.types';
 export * from './Text.types';
 export * from './User.types';
+export * from './Sync.types';

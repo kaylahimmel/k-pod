@@ -40,12 +40,10 @@ jobs:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
       # EXPO_PUBLIC_* values are copied into the JavaScript bundle when Xcode
       # builds it, so they must be set for the build step
-      EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
-      EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-      EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
-      EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-      EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-      EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+      # (Cognito sign-in and the sync API, printed by `pnpm cdk deploy` in backend/)
+      EXPO_PUBLIC_COGNITO_USER_POOL_ID: ${{ secrets.EXPO_PUBLIC_COGNITO_USER_POOL_ID }}
+      EXPO_PUBLIC_COGNITO_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_COGNITO_CLIENT_ID }}
+      EXPO_PUBLIC_SYNC_API_URL: ${{ secrets.EXPO_PUBLIC_SYNC_API_URL }}
       EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -71,10 +69,8 @@ jobs:
         # Lists every missing one at once, so a single run shows them all
         run: |
           missing=0
-          for name in E2E_TEST_EMAIL E2E_TEST_PASSWORD EXPO_PUBLIC_FIREBASE_API_KEY \
-            EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN EXPO_PUBLIC_FIREBASE_PROJECT_ID \
-            EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID \
-            EXPO_PUBLIC_FIREBASE_APP_ID; do
+          for name in E2E_TEST_EMAIL E2E_TEST_PASSWORD EXPO_PUBLIC_COGNITO_USER_POOL_ID \
+            EXPO_PUBLIC_COGNITO_CLIENT_ID EXPO_PUBLIC_SYNC_API_URL; do
             if [ -z "${!name}" ]; then
               echo "::error::repository secret ${name} is not set"
               missing=1

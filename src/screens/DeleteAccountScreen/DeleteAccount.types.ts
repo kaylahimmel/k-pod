@@ -1,8 +1,6 @@
-import { AuthFormBase, AuthTextChangeHandler } from '../../models';
+import { AuthFormBase } from '../../models';
 
 export interface DeleteAccountViewModelReturn extends AuthFormBase {
-  password: string;
-  handlePasswordChange: AuthTextChangeHandler;
-  // Checks the field, then asks "are you sure?" before deleting anything
+  // Asks "are you sure?" before deleting anything
   handleDeletePress: () => void;
 }

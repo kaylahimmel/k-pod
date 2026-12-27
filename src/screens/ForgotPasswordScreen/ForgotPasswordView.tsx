@@ -2,7 +2,6 @@ import React from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -11,9 +10,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useForgotPasswordViewModel } from './ForgotPasswordViewModel';
+import { resetCodeSubtitle } from './ForgotPasswordPresenter';
 import { ForgotPasswordViewProps } from './ForgotPassword.types';
 import { createStyles } from './ForgotPassword.styles';
 import { createStyles as createAuthStyles } from '../../styles/auth.styles';
+import { AuthTextField } from '../../components';
 import { useThemeColors, useThemedStyles } from '../../hooks';
 
 export const ForgotPasswordView = ({
@@ -23,8 +24,9 @@ export const ForgotPasswordView = ({
   const styles = useThemedStyles(createStyles);
   const authStyles = useThemedStyles(createAuthStyles);
   const viewModel = useForgotPasswordViewModel();
+  const hasError = Boolean(viewModel.errorMessage);
 
-  if (viewModel.isSuccess) {
+  if (viewModel.step === 'done') {
     return (
       <View
         style={[
@@ -34,16 +36,18 @@ export const ForgotPasswordView = ({
       >
         <View style={authStyles.successContainer}>
           <View style={authStyles.successIconContainer}>
-            <Ionicons name='mail-outline' size={36} color={colors.onPrimary} />
+            <Ionicons name='checkmark' size={36} color={colors.onPrimary} />
           </View>
-          <Text style={styles.successTitle}>Check your email</Text>
+          <Text style={styles.successTitle}>Password changed</Text>
           <Text style={styles.successMessage}>
-            We sent a password reset link to{' '}
-            <Text style={styles.successEmail}>{viewModel.email}</Text>
+            Sign in to{' '}
+            <Text style={styles.successEmail}>{viewModel.email}</Text> with your
+            new password.
           </Text>
           <TouchableOpacity
             style={styles.backLink}
             onPress={onBackToSignInPress}
+            accessibilityRole='button'
             accessibilityLabel='Back to sign in'
           >
             <Text style={styles.backLinkText}>Back to Sign In</Text>
@@ -52,6 +56,8 @@ export const ForgotPasswordView = ({
       </View>
     );
   }
+
+  const isResetStep = viewModel.step === 'reset';
 
   return (
     <KeyboardAvoidingView
@@ -63,47 +69,67 @@ export const ForgotPasswordView = ({
         keyboardShouldPersistTaps='handled'
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Reset password</Text>
+          <Text style={styles.title} accessibilityRole='header'>
+            Reset password
+          </Text>
           <Text style={styles.subtitle}>
-            Enter your email and we&#39;ll send you a link to reset your
-            password.
+            {isResetStep
+              ? resetCodeSubtitle(viewModel.email.trim())
+              : "Enter your email and we'll send you a code to reset your password."}
           </Text>
         </View>
 
         <View style={authStyles.form}>
-          {/* Email field */}
-          <View style={authStyles.fieldContainer}>
-            {/* Hidden from VoiceOver: the field below carries the same name */}
-            <Text
-              style={authStyles.label}
-              accessibilityElementsHidden
-              importantForAccessibility='no-hide-descendants'
-            >
-              Email
-            </Text>
-            <View
-              style={[
-                authStyles.inputWrapper,
-                viewModel.errorMessage ? authStyles.inputWrapperError : null,
-              ]}
-            >
-              <TextInput
-                style={authStyles.input}
-                value={viewModel.email}
-                onChangeText={viewModel.handleEmailChange}
-                placeholder='you@example.com'
-                placeholderTextColor={colors.textSecondary}
-                autoCapitalize='none'
-                autoCorrect={false}
-                keyboardType='email-address'
-                returnKeyType='go'
-                onSubmitEditing={viewModel.handleSendResetEmail}
-                accessibilityLabel='Email address'
+          {isResetStep ? (
+            <>
+              <AuthTextField
+                label='Reset code'
+                value={viewModel.code}
+                onChangeText={viewModel.handleCodeChange}
+                placeholder='123456'
+                keyboardType='number-pad'
+                textContentType='oneTimeCode'
+                autoComplete='one-time-code'
+                maxLength={6}
+                hasError={hasError}
               />
-            </View>
-          </View>
+              <AuthTextField
+                label='New password'
+                value={viewModel.newPassword}
+                onChangeText={viewModel.handleNewPasswordChange}
+                placeholder='8+ characters, with a number'
+                secureTextEntry
+                textContentType='newPassword'
+                autoComplete='new-password'
+                hasError={hasError}
+              />
+              <AuthTextField
+                label='Confirm new password'
+                value={viewModel.confirmPassword}
+                onChangeText={viewModel.handleConfirmPasswordChange}
+                placeholder='Re-enter your new password'
+                secureTextEntry
+                textContentType='newPassword'
+                returnKeyType='go'
+                onSubmitEditing={viewModel.handleResetPassword}
+                hasError={hasError}
+              />
+            </>
+          ) : (
+            <AuthTextField
+              label='Email address'
+              value={viewModel.email}
+              onChangeText={viewModel.handleEmailChange}
+              placeholder='you@example.com'
+              keyboardType='email-address'
+              textContentType='emailAddress'
+              autoComplete='email'
+              returnKeyType='go'
+              onSubmitEditing={viewModel.handleSendCode}
+              hasError={hasError}
+            />
+          )}
 
-          {/* Inline error */}
           {viewModel.errorMessage ? (
             <View style={authStyles.errorContainer}>
               <Ionicons name='alert-circle' size={16} color={colors.danger} />
@@ -111,27 +137,46 @@ export const ForgotPasswordView = ({
             </View>
           ) : null}
 
-          {/* Send button */}
           <TouchableOpacity
             style={[
               authStyles.button,
               viewModel.isLoading ? authStyles.buttonDisabled : null,
             ]}
-            onPress={viewModel.handleSendResetEmail}
+            onPress={
+              isResetStep
+                ? viewModel.handleResetPassword
+                : viewModel.handleSendCode
+            }
             disabled={viewModel.isLoading}
-            accessibilityLabel='Send reset email'
+            accessibilityRole='button'
+            accessibilityLabel={
+              isResetStep ? 'Reset password' : 'Send reset code'
+            }
           >
             {viewModel.isLoading ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
-              <Text style={authStyles.buttonText}>Send Reset Email</Text>
+              <Text style={authStyles.buttonText}>
+                {isResetStep ? 'Reset Password' : 'Send Reset Code'}
+              </Text>
             )}
           </TouchableOpacity>
         </View>
 
+        {isResetStep ? (
+          <TouchableOpacity
+            style={styles.backLink}
+            onPress={viewModel.handleUseDifferentEmail}
+            accessibilityRole='button'
+            accessibilityLabel='Use a different email'
+          >
+            <Text style={styles.backLinkText}>Use a different email</Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity
           style={styles.backLink}
           onPress={onBackToSignInPress}
+          accessibilityRole='button'
           accessibilityLabel='Back to sign in'
         >
           <Text style={styles.backLinkText}>Back to Sign In</Text>

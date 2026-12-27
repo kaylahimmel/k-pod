@@ -1,59 +1,51 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { AuthService } from '../../services';
+import { useAuthStore } from '../../hooks';
 import {
   DELETE_ACCOUNT_CONFIRM_MESSAGE,
   DELETE_ACCOUNT_CONFIRM_TITLE,
-  validateDeletePassword,
 } from './DeleteAccountPresenter';
 import { DeleteAccountViewModelReturn } from './DeleteAccount.types';
 
 /**
  * ViewModel for the Delete Account screen.
- * Checks the password field, confirms with an Alert, then asks AuthService
- * to re-authenticate and delete the account. A successful delete also signs
- * the user out, and RootNavigator swaps to the sign-in screens on its own,
- * so there's no success state or navigation here
+ * Confirms with an Alert, then asks AuthService to delete the cloud data and
+ * the account. Clearing authStore afterwards makes RootNavigator swap to the
+ * sign-in screens, so there's no success state or navigation here.
+ *
+ * Firebase needed the password typed again before it would delete an
+ * account. Cognito's signed-in token is enough, so the "are you sure?"
+ * Alert is the only check, as in most iPhone apps
  */
 export const useDeleteAccountViewModel = (): DeleteAccountViewModelReturn => {
-  const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  const handlePasswordChange = useCallback((text: string) => {
-    setPassword(text);
-    setErrorMessage(null);
-  }, []);
+  const { clearAuth } = useAuthStore();
 
   const deleteAccount = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
-    const result = await AuthService.deleteAccount(password);
-    // On success this screen is about to unmount with the signed-in app,
-    // so only a failure needs the form back
-    if (!result.success) {
+    const result = await AuthService.deleteAccount();
+    if (result.success) {
+      // This screen unmounts with the signed-in app, so no state to reset
+      clearAuth();
+    } else {
       setIsLoading(false);
       setErrorMessage(result.error);
     }
-  }, [password]);
+  }, [clearAuth]);
 
   const handleDeletePress = useCallback(() => {
-    const passwordError = validateDeletePassword(password);
-    if (passwordError) {
-      setErrorMessage(passwordError);
-      return;
-    }
     Alert.alert(DELETE_ACCOUNT_CONFIRM_TITLE, DELETE_ACCOUNT_CONFIRM_MESSAGE, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: deleteAccount },
     ]);
-  }, [password, deleteAccount]);
+  }, [deleteAccount]);
 
   return {
-    password,
     errorMessage,
     isLoading,
-    handlePasswordChange,
     handleDeletePress,
   };
 };

@@ -11,8 +11,16 @@ export const LoginScreen = ({ navigation }: LoginScreenProps) => {
     navigation.navigate('ForgotPassword');
   }, [navigation]);
 
+  const handleNeedsConfirmation = useCallback(
+    (email: string) => {
+      navigation.navigate('ConfirmSignUp', { email });
+    },
+    [navigation],
+  );
+
   return (
     <LoginView
+      onNeedsConfirmation={handleNeedsConfirmation}
       onSignUpPress={handleSignUpPress}
       onForgotPasswordPress={handleForgotPasswordPress}
     />
