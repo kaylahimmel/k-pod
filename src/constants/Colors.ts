@@ -93,3 +93,15 @@ export const DARK_COLORS: ThemeColors = {
   onPrimary: '#FFFFFF',
   shadow: '#000000',
 };
+
+// The splash screen's backgrounds. They must match the expo-splash-screen
+// plugin in app.json exactly: AnimatedSplash draws a JavaScript copy of the
+// native splash on top of it, then hides the native one, and any difference
+// would show as a flash. Like the native splash, these follow the phone's
+// light or dark setting, not the in-app Dark Mode switch
+export const SPLASH_COLORS = {
+  light: '#B44CF0',
+  dark: '#7A3FE6',
+  // The sound-wave rings behind the logo
+  ring: '#FFFFFF',
+} as const;
