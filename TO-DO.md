@@ -619,7 +619,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [x] Move .env values to GitHub secrets (Cognito + sync API values are GitHub secrets and EAS env vars; Firebase values removed)
 - [x] Update and add any needed CI checks (`.github/workflows/ci.yml`: tsc, lint, import cycles and Jest for the app; tsc and Jest for `backend/`)
-- [ ] Create a script and action to build Testflight builds (Phase 2: build by hand with `eas build` for now)
+- [ ] Create a script and action to build Testflight builds (Phase 2, with Google Play later: build by hand with `eas build` for now)
 - [ ] Create README.md
 - [ ] Update Claude.md
 
@@ -779,7 +779,7 @@ Gathered 2026-12-27. None of these block TestFlight or the App Store.
 - [ ] Decide if new-episode alerts need a server for timely delivery
 - [ ] Smoother drag auto-scroll in the queue (`react-native-sortables`)
 - [ ] An automated code review workflow on pull requests
-- [ ] A TestFlight build workflow (EAS Workflows or GitHub Actions) instead of building by hand
+- [ ] Deployment workflows (EAS Workflows or GitHub Actions) instead of building by hand: build and submit to TestFlight first, then to the Google Play store once Android ships
 - [ ] Remove the jsdom overrides in `pnpm-workspace.yaml` once `jest-environment-jsdom` depends on jsdom 27+
 - [ ] Report the Android duck-volume ratchet upstream (4.3)
 
