@@ -587,7 +587,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [ ] Move the episode cache out of AsyncStorage before the Android release (Android 2 MB read limit; iOS has no such limit, so it doesn't block the App Store)
 - [x] add and configure an eas.json
-- [ ] add the Cognito + sync API values to EAS (`eas env:create`, production and preview): `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL`
+- [ ] add the Cognito + sync API values to EAS (`eas env:set`, production and preview): `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL`
 - [ ] get a paid Apple Development account with Bespoke Bits using the <kayla@bespokebits.dev> email
 - [x] get a real bundle ID and update the app.json (`dev.bespokebits.kpod`; still needs registering in the Apple Developer account)
 - [ ] test notifications on physical iPhone once I have a paid Apple Developer account with Bespoke Bits
