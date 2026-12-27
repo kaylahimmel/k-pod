@@ -5,7 +5,8 @@ import { QueueItem } from './Queue.types';
 
 /**
  * The kinds of data that sync to the cloud. Each one is saved as a single
- * "document", and the newest copy of a document wins. Must match
+ * "document", and the newest copy of a document wins (played and positions
+ * merge instead; see CloudSyncService). Must match
  * SYNC_CATEGORIES in backend/lambda/sync/handler.ts
  */
 export type SyncCategory =
@@ -13,6 +14,7 @@ export type SyncCategory =
   | 'queue'
   | 'history'
   | 'played'
+  | 'positions'
   | 'settings';
 
 /** One saved document, as the sync API sends and receives it. */
@@ -39,6 +41,15 @@ export interface SyncedQueue {
 /** podcast id → ids of its episodes that have been played */
 export type SyncedPlayed = Record<string, string[]>;
 
+/** One episode's saved place, and when it was saved. */
+export interface SavedPosition {
+  seconds: number; // 0 means "start from the beginning" (finished or removed)
+  savedAt: number; // Milliseconds since 1970; the newest save wins
+}
+
+/** episode id → where the person stopped listening */
+export type SyncedPositions = Record<string, SavedPosition>;
+
 /**
  * Settings that follow the person between phones. Notifications are left
  * out because each phone has its own notification permission
@@ -50,6 +61,7 @@ export interface SyncPayloads {
   queue: SyncedQueue;
   history: ListeningHistory[];
   played: SyncedPlayed;
+  positions: SyncedPositions;
   settings: SyncedSettings;
 }
 
@@ -58,6 +70,14 @@ export interface SyncCategoryState {
   syncedAt: number; // updatedAt of the copy this phone and the cloud last agreed on (0 = never)
   syncedHash: string; // Fingerprint of that copy, to spot local changes since
   localChangedAt: number | null; // When this phone first changed it since then, if it has
+}
+
+export interface PlaybackPositionStore {
+  positions: SyncedPositions;
+  hasHydrated: boolean; // False until persist has read storage
+  setPosition: (episodeId: string, seconds: number) => void;
+  clearPosition: (episodeId: string) => void;
+  mergePositions: (positions: SyncedPositions) => void; // Newest save per episode wins
 }
 
 export interface SyncStore {
