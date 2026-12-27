@@ -33,6 +33,10 @@ read a whole README into context or re-read a section you have already read.
 - `pnpm cdk synth` — synthesize the CloudFormation template.
 - `pnpm cdk diff` — compare against the deployed stack.
 - `pnpm cdk deploy` changes a real AWS account. Ask the user first.
+- Merging to main deploys `BackendStack` automatically when `backend/**`
+  changes (`.github/workflows/deploy-backend.yml`), so treat a backend PR's
+  merge as a deploy. `GitHubDeployStack` holds the role that workflow uses;
+  CI never deploys it.
 
 ## More resources
 

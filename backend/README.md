@@ -38,6 +38,30 @@ user id (`sub`).
 * `pnpm cdk deploy`  **changes the real AWS account.** Prints `UserPoolId`, `UserPoolClientId` and `SyncApiUrl` for the app's `.env` and EAS environment variables
 * `./scripts/create-test-user.sh <pool-id> <email> <password>`  make the confirmed test user the e2e tests sign in with
 
+## Deploying
+
+**Automatic:** every merge to main that changes `backend/**` runs
+`.github/workflows/deploy-backend.yml`. It type-checks, runs the tests, prints
+`cdk diff`, then deploys `BackendStack`. App-only merges skip it. To deploy by
+hand from GitHub, use **Actions → Deploy backend → Run workflow** on `main`.
+
+GitHub signs into AWS with OIDC (OpenID Connect) instead of stored keys. Each
+run gets a short-lived token from GitHub, and AWS accepts it only from the
+`main` branch of `kaylahimmel/k-pod`. That trust, and the `GitHubDeployRole`
+role the run uses, live in `lib/github-deploy-stack.ts` (stack
+`GitHubDeployStack`). The role can only assume the roles `cdk bootstrap` made.
+
+**One-time setup** (redo only if the role is deleted):
+
+1. `aws sso login --profile kayla-sandbox` and `export AWS_PROFILE=kayla-sandbox`
+2. In `backend/`: `pnpm cdk deploy GitHubDeployStack`
+3. Copy the printed `DeployRoleArn` into GitHub: **Settings → Secrets and
+   variables → Actions → Variables → New repository variable**, named
+   `AWS_DEPLOY_ROLE_ARN`
+
+Deploying from your own machine with `pnpm cdk deploy BackendStack` still works
+and does the same thing.
+
 ## Things that are on purpose
 
 * The user pool and the table have **deletion protection** and are
