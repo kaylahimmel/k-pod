@@ -26,3 +26,4 @@ export * from './StateError/StateError';
 export * from './StateNoResults/StateNoResults';
 export * from './Toast/Toast';
 export * from './AuthTextField/AuthTextField';
+export * from './AnimatedSplash/AnimatedSplash';

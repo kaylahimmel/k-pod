@@ -1,11 +1,22 @@
 import { StyleSheet } from 'react-native';
+import { Edge } from 'react-native-safe-area-context';
 import { ThemeColors } from '../constants';
+
+// The auth stack hides the navigation header, and the header was the only
+// thing keeping these screens out from under the notch / Dynamic Island and
+// the home indicator. Each auth view wraps itself in a SafeAreaView with
+// these edges, which pads by the device's real insets, measured natively.
+// Left and right are skipped: the app is portrait only
+export const AUTH_SAFE_AREA_EDGES: readonly Edge[] = ['top', 'bottom'];
 
 export const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    keyboardAvoider: {
+      flex: 1,
     },
     scrollContent: {
       flexGrow: 1,
