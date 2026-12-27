@@ -441,7 +441,9 @@ describe('AudioPlayerService', () => {
         duration: 3600,
         didJustFinish: true,
       });
-      expect(onEnd).toHaveBeenCalled();
+      // With the finished episode's id, since the player store may have
+      // already moved on to a newly tapped episode
+      expect(onEnd).toHaveBeenCalledWith(mockEpisode.id);
     });
   });
 

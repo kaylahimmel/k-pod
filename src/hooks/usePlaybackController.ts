@@ -376,74 +376,111 @@ export const usePlaybackEvents = () => {
    * End callback: Auto-advance to next episode in queue if enabled
    * Also tracks completed episodes in listening history and removes them from queue
    */
-  const handleEnd = useCallback(() => {
-    setIsPlaying(false);
+  const handleEnd = useCallback(
+    (finishedEpisodeId?: string | null) => {
+      // Get fresh state to avoid stale closure issues
+      const {
+        currentEpisode: freshEpisode,
+        currentPodcast: freshPodcast,
+        duration: freshDuration,
+      } = playerStore.getState();
+      const {
+        queue: freshQueue,
+        currentIndex: freshCurrentIndex,
+        removeFromQueue,
+      } = queueStore.getState();
 
-    // Get fresh player state to avoid stale closure issues
-    const {
-      currentEpisode: freshEpisode,
-      currentPodcast: freshPodcast,
-      duration: freshDuration,
-    } = playerStore.getState();
+      // Find the finished episode by its id, not by the queue's current
+      // position. Tapping another episode moves that one to the front of the
+      // queue and into the player store before the old player is released, so
+      // the old episode can still finish after the switch. Going by position
+      // then removed the tapped episode and marked it played instead.
+      const endedId =
+        finishedEpisodeId ??
+        freshEpisode?.id ??
+        freshQueue[freshCurrentIndex]?.episode.id;
+      if (!endedId) return;
+      const finishedIndex = freshQueue.findIndex(
+        (item) => item.episode.id === endedId,
+      );
+      const finishedItem =
+        finishedIndex === -1 ? undefined : freshQueue[finishedIndex];
 
-    // Track this episode as completed in history (100% completion)
-    if (freshEpisode && freshPodcast && freshDuration > 0) {
-      const completionPercentage = 100;
-      addToHistory(freshEpisode, freshPodcast, completionPercentage);
+      // The user already chose what plays next: either the player store has
+      // moved to another episode, or a load they started is still saving
+      // this episode's position. Record the finished episode and leave the
+      // player and the queue's order to that choice.
+      const playerMovedOn = !!freshEpisode && freshEpisode.id !== endedId;
+      const userMovedOn =
+        playerMovedOn || (isLoadingEpisode && loadStartsPlayback);
 
-      // Flag it on the podcast too. History and episode.played are separate
+      // Track the finished episode as completed (100%) in history, and flag
+      // it on the podcast too. History and episode.played are separate
       // records of "completed" and both have to be written, or the Completed
       // screen and any played indicator stay empty while history fills up.
-      podcastStore
-        .getState()
-        .markEpisodePlayed(freshPodcast.id, freshEpisode.id);
-
-      // Clear saved playback position since episode is complete
-      StorageService.removePlaybackPosition(freshEpisode.id);
-    }
-
-    // Get fresh queue state to avoid stale closure issues
-    const {
-      queue: freshQueue,
-      currentIndex: freshCurrentIndex,
-      removeFromQueue,
-    } = queueStore.getState();
-
-    // Get the completed item ID to remove it later
-    const completedItemId = freshQueue[freshCurrentIndex]?.id;
-
-    // Check if auto-play next is enabled
-    if (!autoPlayNext) {
-      // Not auto-playing, but still remove the completed episode
-      if (completedItemId) {
-        removeFromQueue(completedItemId);
+      let completed: { episode: Episode; podcast: Podcast } | undefined;
+      if (playerMovedOn) {
+        completed = finishedItem;
+      } else if (freshEpisode && freshPodcast && freshDuration > 0) {
+        completed = { episode: freshEpisode, podcast: freshPodcast };
       }
-      showQueueCurrentPaused();
-      return;
-    }
+      if (completed) {
+        addToHistory(completed.episode, completed.podcast, 100);
+        podcastStore
+          .getState()
+          .markEpisodePlayed(completed.podcast.id, completed.episode.id);
 
-    // Check if there's a next item in the queue
-    const nextIndex = freshCurrentIndex + 1;
-    if (nextIndex < freshQueue.length) {
-      const nextItem = freshQueue[nextIndex];
-
-      // Start loading and playing the next episode (shared path, so the
-      // saved-position resume applies to auto-advance too)
-      startAwaitingEpisode(nextItem.episode, nextItem.podcast);
-
-      // Remove the completed episode synchronously after starting the load
-      // This ensures correct queue state and index management
-      if (completedItemId) {
-        removeFromQueue(completedItemId);
+        // Clear saved playback position since episode is complete
+        StorageService.removePlaybackPosition(completed.episode.id);
       }
-    } else {
-      // No next episode - just remove the completed one
-      if (completedItemId) {
-        removeFromQueue(completedItemId);
+
+      if (userMovedOn) {
+        if (finishedItem) removeFromQueue(finishedItem.id);
+        return;
       }
-      showQueueCurrentPaused();
-    }
-  }, [autoPlayNext, addToHistory, setIsPlaying]);
+
+      setIsPlaying(false);
+
+      // Fall back to the current position for an episode played from outside
+      // the queue that the queue somehow lost
+      const fromIndex =
+        finishedIndex === -1 ? freshCurrentIndex : finishedIndex;
+      const completedItemId = finishedItem?.id;
+
+      // Check if auto-play next is enabled
+      if (!autoPlayNext) {
+        // Not auto-playing, but still remove the completed episode
+        if (completedItemId) {
+          removeFromQueue(completedItemId);
+        }
+        showQueueCurrentPaused();
+        return;
+      }
+
+      // Check if there's a next item in the queue
+      const nextIndex = fromIndex + 1;
+      if (nextIndex < freshQueue.length) {
+        const nextItem = freshQueue[nextIndex];
+
+        // Start loading and playing the next episode (shared path, so the
+        // saved-position resume applies to auto-advance too)
+        startAwaitingEpisode(nextItem.episode, nextItem.podcast);
+
+        // Remove the completed episode synchronously after starting the load
+        // This ensures correct queue state and index management
+        if (completedItemId) {
+          removeFromQueue(completedItemId);
+        }
+      } else {
+        // No next episode - just remove the completed one
+        if (completedItemId) {
+          removeFromQueue(completedItemId);
+        }
+        showQueueCurrentPaused();
+      }
+    },
+    [autoPlayNext, addToHistory, setIsPlaying],
+  );
 
   /**
    * Error callback: Handle playback errors
@@ -838,10 +875,19 @@ export const usePlaybackActions = () => {
           lastSavedPosition = freshPosition;
         }
 
+        // Re-read the queue: the finished episode can be removed from it
+        // while the position above saves, and reordering the copy read
+        // before that await would put it back
+        const { queue: currentQueue } = queueStore.getState();
+        const currentItemIndex = currentQueue.findIndex(
+          (item) => item.id === queueItem.id,
+        );
+        if (currentItemIndex === -1) return;
+
         // Reorder queue: move the tapped item to position 0 (blue card)
         // This places the previously playing item at position 1 (first white card)
-        const newQueue = [...freshQueue];
-        const [movedItem] = newQueue.splice(itemIndex, 1);
+        const newQueue = [...currentQueue];
+        const [movedItem] = newQueue.splice(currentItemIndex, 1);
         newQueue.splice(0, 0, movedItem); // Always insert at index 0
 
         // Update queue and set currentIndex to 0 (currently playing position)

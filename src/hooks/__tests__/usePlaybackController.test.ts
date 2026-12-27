@@ -13,6 +13,7 @@ import { playerStore } from '../../stores/playerStore';
 import { queueStore } from '../../stores/queueStore';
 import { settingsStore } from '../../stores/settingsStore';
 import { podcastStore } from '../../stores/podcastStore';
+import { historyStore } from '../../stores/historyStore';
 import {
   createMockEpisode,
   createMockPodcast,
@@ -776,6 +777,89 @@ describe('usePlaybackController', () => {
           .podcasts.find((p) => p.id === mockPodcast.id)
           ?.episodes.find((e) => e.id === mockEpisode.id);
         expect(episode?.played).toBe(true);
+      });
+    });
+
+    describe('when the old episode finishes just after another is tapped', () => {
+      // Tapping a queue item moves it to the front and into the player store
+      // before the old player is released, so the old one can still finish.
+      // handleEnd used to go by the queue's current position, which by then
+      // pointed at the tapped item: it removed that one, marked it played,
+      // and left the finished episode in the queue.
+      const finished = createMockQueueItem({
+        id: 'q-finished',
+        episode: mockEpisode,
+        podcast: mockPodcast,
+      });
+      const tapped = createMockQueueItem({
+        id: 'q-tapped',
+        episode: mockEpisode2,
+        podcast: mockPodcast,
+      });
+
+      const setUpAfterTap = () => {
+        act(() => {
+          historyStore.setState({ history: [] });
+          podcastStore.setState({
+            podcasts: [
+              {
+                ...mockPodcast,
+                episodes: [{ ...mockEpisode }, { ...mockEpisode2 }],
+              },
+            ],
+          });
+          // The state right after playQueueItem: tapped item first and in the
+          // player store, the finished one behind it
+          queueStore.getState().setQueue([tapped, finished]);
+          queueStore.getState().setCurrentIndex(0);
+          playerStore.getState().setCurrentEpisode(mockEpisode2);
+          playerStore.getState().setCurrentPodcast(mockPodcast);
+          settingsStore.getState().updateSetting('autoPlayNext', true);
+        });
+        let onEnd: (id?: string | null) => void = () => {};
+        (AudioPlayerService.setOnEnd as jest.Mock).mockImplementation(
+          (callback) => {
+            if (callback) onEnd = callback;
+          },
+        );
+        renderHook(() => usePlaybackEvents());
+        (AudioPlayerService.loadEpisode as jest.Mock).mockClear();
+        return onEnd;
+      };
+
+      it('should remove the finished episode and keep the tapped one', async () => {
+        const onEnd = setUpAfterTap();
+
+        await act(async () => {
+          onEnd(mockEpisode.id);
+        });
+
+        expect(queueStore.getState().queue.map((item) => item.id)).toEqual([
+          'q-tapped',
+        ]);
+        expect(queueStore.getState().currentIndex).toBe(0);
+        expect(playerStore.getState().currentEpisode?.id).toBe('episode-2');
+        // The tapped episode's own load is in charge: no auto-advance
+        expect(AudioPlayerService.loadEpisode).not.toHaveBeenCalled();
+      });
+
+      it('should mark the finished episode played, not the tapped one', async () => {
+        const onEnd = setUpAfterTap();
+
+        await act(async () => {
+          onEnd(mockEpisode.id);
+        });
+
+        const episodes = podcastStore
+          .getState()
+          .podcasts.find((p) => p.id === mockPodcast.id)?.episodes;
+        expect(episodes?.find((e) => e.id === 'episode-1')?.played).toBe(true);
+        expect(episodes?.find((e) => e.id === 'episode-2')?.played).toBe(
+          false,
+        );
+        expect(
+          historyStore.getState().history.map((entry) => entry.episode.id),
+        ).toEqual(['episode-1']);
       });
     });
 

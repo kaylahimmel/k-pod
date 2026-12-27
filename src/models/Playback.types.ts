@@ -48,7 +48,12 @@ export interface PlaybackStatus {
  * Callback types for playback events
  */
 export type OnProgressCallback = (position: number, duration: number) => void;
-export type OnEndCallback = () => void;
+/**
+ * Receives the id of the episode that finished, which can differ from the
+ * player store's current episode: the store switches to a newly tapped episode
+ * before the old player is released, so the old one can still finish
+ */
+export type OnEndCallback = (finishedEpisodeId: string | null) => void;
 export type OnErrorCallback = (error: string) => void;
 
 export interface PlayerStore {

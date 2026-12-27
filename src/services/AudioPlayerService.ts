@@ -132,8 +132,10 @@ function handlePlaybackStatusUpdate(status: StatusWithError): void {
   }
 
   // Check if playback finished (never dropped, even for stale updates)
+  // The status subscription is removed when a player is unloaded, so this
+  // event always belongs to the player for currentEpisodeId
   if (status.didJustFinish && onEndCallback) {
-    onEndCallback();
+    onEndCallback(currentEpisodeId);
   }
 }
 
