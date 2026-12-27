@@ -26,6 +26,4 @@ overrides:
 # None of these are needed: install, typecheck, lint and tests all pass without them.
 allowBuilds:
   '@parcel/watcher': false
-  '@firebase/util': false
-  protobufjs: false
   unrs-resolver: false
