@@ -72,6 +72,13 @@ async function loadCurrentUser(): Promise<User | null> {
   }
 }
 
+function getUnderlyingError(error: unknown): unknown {
+  if (error instanceof Error && 'underlyingError' in error) {
+    return error.underlyingError;
+  }
+  return undefined;
+}
+
 /**
  * Converts Cognito / Amplify error names to messages people can act on.
  * Amplify throws AuthError objects whose `name` is Cognito's exception name.
@@ -101,7 +108,15 @@ function formatAuthError(error: unknown): string {
     case 'UserAlreadyAuthenticatedException':
       return "You're already signed in.";
     default:
-      console.warn('[AuthService] Unhandled auth error:', name, error);
+      // Amplify wraps unexpected failures (a missing native module, a
+      // response it can't parse) as "Unknown" and keeps the real cause in
+      // underlyingError, so log that too
+      console.warn(
+        '[AuthService] Unhandled auth error:',
+        name,
+        error,
+        getUnderlyingError(error),
+      );
       return 'Something went wrong. Please try again.';
   }
 }
