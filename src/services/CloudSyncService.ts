@@ -2,6 +2,7 @@ import { AppState, AppStateStatus } from 'react-native';
 import { CLOUD_SYNC_ENABLED } from '../config/sync';
 import {
   SYNC_CATEGORIES,
+  SYNC_POSITIONS_MIN_INTERVAL_MS,
   SYNC_PULL_MIN_INTERVAL_MS,
   SYNC_PUSH_DEBOUNCE_MS,
 } from '../constants';
@@ -10,10 +11,12 @@ import {
   SyncDocument,
   SyncDocuments,
   SyncedPlayed,
+  SyncedPositions,
   SyncPayloads,
 } from '../models';
 import {
   historyStore,
+  playbackPositionStore,
   podcastStore,
   queueStore,
   settingsStore,
@@ -25,6 +28,7 @@ import {
   fingerprint,
   mergeFirstSync,
   mergePlayed,
+  mergePositions,
   toSyncedHistory,
   toSyncedPlayed,
   toSyncedQueue,
@@ -36,8 +40,8 @@ import { RefreshService } from './RefreshService';
 import { SyncApi } from './SyncApi';
 
 /**
- * Keeps the signed-in person's podcasts, queue, history, played episodes and
- * settings in step with the cloud.
+ * Keeps the signed-in person's podcasts, queue, history, played episodes,
+ * playback positions and settings in step with the cloud.
  *
  * How it works, in plain words:
  * - The phone's zustand stores stay the source the app reads from, so
@@ -50,8 +54,9 @@ import { SyncApi } from './SyncApi';
  *   every document and decides, per document, who has the newer copy.
  * - The newest copy wins. "Newer" is judged against the copy this phone and
  *   the cloud last agreed on (kept in syncStore), so an edit made offline
- *   still uploads once the phone is back online. Played episodes are the one
- *   exception: they're combined instead, since "played" never gets undone.
+ *   still uploads once the phone is back online. Played episodes and playback
+ *   positions are the exception: they're combined instead (see
+ *   isMergedCategory).
  *
  * Known limits (fine for launch, see TO-DO.md):
  * - Two phones editing the same document between syncs: the later edit wins
@@ -64,6 +69,7 @@ let currentUserId: string | null = null;
 let pulled = false; // No uploads until the first download: see start()
 let pullInFlight: Promise<void> | null = null;
 let lastPullAt = 0;
+let lastPositionsPushAt = 0;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let applyingRemote = false;
 let knownPlayed: SyncedPlayed = {};
@@ -80,6 +86,7 @@ function serialize<C extends SyncCategory>(category: C): SyncPayloads[C] {
     },
     history: () => toSyncedHistory(historyStore.getState().history),
     played: () => toSyncedPlayed(podcastStore.getState().podcasts, knownPlayed),
+    positions: () => playbackPositionStore.getState().positions,
     settings: () => toSyncedSettings(settingsStore.getState().settings),
   };
   return payloads[category]();
@@ -122,6 +129,11 @@ async function apply<C extends SyncCategory>(
         applyPlayedFlags(knownPlayed);
         break;
       }
+      case 'positions':
+        playbackPositionStore
+          .getState()
+          .mergePositions(data as SyncedPositions);
+        break;
       case 'queue': {
         const { items, currentIndex } = data as SyncPayloads['queue'];
         queueStore.getState().setQueue(items);
@@ -155,6 +167,26 @@ function applyPlayedFlags(played: SyncedPlayed) {
   }
 }
 
+/**
+ * Played episodes and playback positions combine instead of "newest copy
+ * wins": a play is never undone, and each position carries its own save
+ * time, so nothing either phone did needs to be thrown away
+ */
+const isMergedCategory = (category: SyncCategory) =>
+  category === 'played' || category === 'positions';
+
+async function mergeRemote(category: SyncCategory, data: unknown) {
+  if (category === 'played') {
+    knownPlayed = mergePlayed(knownPlayed, data as SyncedPlayed);
+    applyPlayedFlags(knownPlayed);
+  } else {
+    await apply(
+      'positions',
+      mergePositions(serialize('positions'), data as SyncedPositions),
+    );
+  }
+}
+
 /** Records that this phone and the cloud now agree on a document. */
 function markSynced(category: SyncCategory, updatedAt: number) {
   syncStore.getState().setCategoryState(category, {
@@ -168,6 +200,7 @@ function markSynced(category: SyncCategory, updatedAt: number) {
 async function push(token: string, category: SyncCategory): Promise<void> {
   const state = syncStore.getState().categories[category];
   const data = serialize(category);
+  if (category === 'positions') lastPositionsPushAt = Date.now();
   // Always newer than the copy we last agreed on, even if this phone's
   // clock is behind the phone that saved it
   const updatedAt = Math.max(Date.now(), state.syncedAt + 1);
@@ -187,10 +220,9 @@ async function push(token: string, category: SyncCategory): Promise<void> {
   // Another phone saved a newer copy first
   const newer = result.data.document;
   if (!newer) return;
-  if (category === 'played') {
-    // Combine and try once more, rather than drop this phone's plays
-    knownPlayed = mergePlayed(knownPlayed, newer.data as SyncedPlayed);
-    applyPlayedFlags(knownPlayed);
+  if (isMergedCategory(category)) {
+    // Combine and try once more, rather than drop this phone's changes
+    await mergeRemote(category, newer.data);
     syncStore
       .getState()
       .setCategoryState(category, { ...state, syncedAt: newer.updatedAt });
@@ -236,9 +268,8 @@ async function reconcile(
     remote !== undefined && remote.updatedAt > state.syncedAt;
 
   if (remoteChanged && localChanged) {
-    if (category === 'played') {
-      knownPlayed = mergePlayed(knownPlayed, remote.data as SyncedPlayed);
-      applyPlayedFlags(knownPlayed);
+    if (isMergedCategory(category)) {
+      await mergeRemote(category, remote.data);
       await push(token, category);
       return;
     }
@@ -271,6 +302,7 @@ function clearLocalData() {
     queueStore.getState().clearQueue();
     historyStore.getState().clearHistory();
     settingsStore.getState().resetSettings();
+    playbackPositionStore.setState({ positions: {} });
   } finally {
     applyingRemote = false;
   }
@@ -322,14 +354,31 @@ async function pull(): Promise<void> {
   return pullInFlight;
 }
 
-/** Uploads every document that changed on this phone since its last sync. */
-async function flush(): Promise<void> {
+/**
+ * Uploads every document that changed on this phone since its last sync.
+ * Positions wait out SYNC_POSITIONS_MIN_INTERVAL_MS unless `force` is set
+ * (leaving the app), since they change every 10 seconds during playback
+ */
+async function flush(force = false): Promise<void> {
   pushTimer = null;
   if (!pulled || !currentUserId) return;
-  const changed = SYNC_CATEGORIES.filter(
+  let changed = SYNC_CATEGORIES.filter(
     (category) =>
       hashOf(category) !== syncStore.getState().categories[category].syncedHash,
   );
+  const positionsWait =
+    lastPositionsPushAt + SYNC_POSITIONS_MIN_INTERVAL_MS - Date.now();
+  if (!force && changed.includes('positions') && positionsWait > 0) {
+    changed = changed.filter((category) => category !== 'positions');
+    // Come back for them once the wait is over
+    if (!pushTimer) {
+      pushTimer = setTimeout(() => {
+        flush().catch((error) =>
+          console.warn('[CloudSync] Upload failed:', error),
+        );
+      }, positionsWait);
+    }
+  }
   if (changed.length === 0) return;
   const now = Date.now();
   changed.forEach((category) =>
@@ -364,7 +413,9 @@ function handleAppStateChange(state: AppStateStatus) {
     // Leaving the app: upload now instead of waiting out the timer, since
     // the phone may suspend the app before it fires
     clearTimeout(pushTimer);
-    flush().catch((error) => console.warn('[CloudSync] Upload failed:', error));
+    flush(true).catch((error) =>
+      console.warn('[CloudSync] Upload failed:', error),
+    );
   }
 }
 
@@ -384,6 +435,7 @@ function start(userId: string): void {
     queueStore.subscribe(schedulePush),
     historyStore.subscribe(schedulePush),
     settingsStore.subscribe(schedulePush),
+    playbackPositionStore.subscribe(schedulePush),
   ];
   const appStateSubscription = AppState.addEventListener(
     'change',
@@ -402,6 +454,7 @@ function stop(): void {
   currentUserId = null;
   pulled = false;
   lastPullAt = 0;
+  lastPositionsPushAt = 0;
   knownPlayed = {};
 }
 

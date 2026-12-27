@@ -1,7 +1,9 @@
 # Opens Change Password and Delete Account from Settings (without deleting
 # anything). Those rows only exist with accounts switched on, so this is
 # tagged `accounts` (see config.yaml). See settings.yaml for why each row is
-# scrolled to first.
+# scrolled to first. centerElement matters for the lowest rows: iOS reports a
+# row hidden behind the mini player as on screen, so a plain scroll can stop
+# with the row under the player, and the tap then lands on the player.
 appId: dev.bespokebits.kpod
 tags:
   - accessibility
@@ -13,6 +15,7 @@ tags:
 - scrollUntilVisible:
     element: 'Change Password.*'
     direction: DOWN
+    centerElement: true
 - waitForAnimationToEnd
 - tapOn: 'Change Password.*'
 - assertVisible: 'Current password'
@@ -23,7 +26,8 @@ tags:
 - scrollUntilVisible:
     element: 'Delete Account.*'
     direction: DOWN
+    centerElement: true
 - waitForAnimationToEnd
 - tapOn: 'Delete Account.*'
-- assertVisible: 'Delete account'
+- assertVisible: 'This permanently deletes.*'
 - tapOn: 'Go back'

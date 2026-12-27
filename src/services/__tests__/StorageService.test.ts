@@ -1,5 +1,6 @@
 import { StorageService } from '../StorageService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { playbackPositionStore } from '../../stores/playbackPositionStore';
 
 // ===========================================
 // MOCK SETUP
@@ -114,6 +115,18 @@ describe('StorageService', () => {
 
       expect(await StorageService.loadPlaybackPosition('ep-1')).toBe(100);
       expect(await StorageService.loadPlaybackPosition('ep-2')).toBe(200);
+    });
+  });
+
+  describe('positions saved before the playback position store', () => {
+    it('reads the old per-episode key once, then moves it into the store', async () => {
+      mockStore['@k-pod/playback-position/old-ep'] = JSON.stringify(321);
+
+      expect(await StorageService.loadPlaybackPosition('old-ep')).toBe(321);
+      expect(mockStore['@k-pod/playback-position/old-ep']).toBeUndefined();
+      expect(playbackPositionStore.getState().positions['old-ep'].seconds).toBe(
+        321,
+      );
     });
   });
 
