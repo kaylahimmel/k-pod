@@ -854,9 +854,7 @@ describe('usePlaybackController', () => {
           .getState()
           .podcasts.find((p) => p.id === mockPodcast.id)?.episodes;
         expect(episodes?.find((e) => e.id === 'episode-1')?.played).toBe(true);
-        expect(episodes?.find((e) => e.id === 'episode-2')?.played).toBe(
-          false,
-        );
+        expect(episodes?.find((e) => e.id === 'episode-2')?.played).toBe(false);
         expect(
           historyStore.getState().history.map((entry) => entry.episode.id),
         ).toEqual(['episode-1']);
