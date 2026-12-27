@@ -50,6 +50,10 @@ export interface PlaybackStatus {
 export type OnProgressCallback = (position: number, duration: number) => void;
 export type OnEndCallback = () => void;
 export type OnErrorCallback = (error: string) => void;
+export type OnPlayingChangeCallback = (
+  isPlaying: boolean,
+  position: number,
+) => void;
 
 export interface PlayerStore {
   currentEpisode: Episode | null;

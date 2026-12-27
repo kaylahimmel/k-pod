@@ -1,3 +1,4 @@
+import { AppState, AppStateStatus } from 'react-native';
 import { CloudSyncService } from '../CloudSyncService';
 import { SyncApi } from '../SyncApi';
 import { AuthService } from '../AuthService';
@@ -328,6 +329,57 @@ describe('CloudSyncService', () => {
     const uploads = putDocument.mock.calls.filter(([, c]) => c === 'positions');
     expect(uploads).toHaveLength(2);
     expect(uploads[1][2].data['ep-1'].seconds).toBe(20);
+  });
+
+  describe('leaving the app', () => {
+    let onAppStateChange: (state: AppStateStatus) => void = () => undefined;
+
+    beforeEach(() => {
+      // React Native's jest setup already made this a mock, so it isn't
+      // restored afterwards (that would leave it returning undefined)
+      jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation((_event, handler) => {
+          onAppStateChange = handler as (state: AppStateStatus) => void;
+          return { remove: jest.fn() } as unknown as ReturnType<
+            typeof AppState.addEventListener
+          >;
+        });
+    });
+
+    const positionUploads = () =>
+      putDocument.mock.calls.filter(([, c]) => c === 'positions');
+
+    it('uploads a spot saved as the app leaves, even with no upload waiting', async () => {
+      cloudHas({});
+      CloudSyncService.start('user-1');
+      await settle();
+      putDocument.mockClear();
+
+      // Playback saves its spot on the same app-state event
+      onAppStateChange('inactive');
+      playbackPositionStore.getState().setPosition('ep-1', 845);
+      jest.advanceTimersByTime(0);
+      await settle();
+
+      expect(positionUploads()).toHaveLength(1);
+      expect(positionUploads()[0][2].data['ep-1'].seconds).toBe(845);
+    });
+
+    it("uploads once when iOS sends 'inactive' and then 'background'", async () => {
+      cloudHas({});
+      CloudSyncService.start('user-1');
+      await settle();
+      putDocument.mockClear();
+
+      playbackPositionStore.getState().setPosition('ep-1', 846);
+      onAppStateChange('inactive');
+      onAppStateChange('background');
+      jest.advanceTimersByTime(0);
+      await settle();
+
+      expect(positionUploads()).toHaveLength(1);
+    });
   });
 
   it('stops listening for changes after sign-out', async () => {

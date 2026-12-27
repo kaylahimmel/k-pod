@@ -412,6 +412,25 @@ function schedulePush() {
   }, SYNC_PUSH_DEBOUNCE_MS);
 }
 
+let leavingFlush: Promise<void> | null = null;
+
+/**
+ * One upload per departure: iOS sends 'inactive' then 'background' a moment
+ * apart. Waits a tick first, so the spot that playback saves on the same
+ * app-state event is in the store before the changes are collected
+ */
+function leaveAppFlush(): void {
+  if (leavingFlush) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = null;
+  leavingFlush = new Promise<void>((resolve) => setTimeout(resolve, 0))
+    .then(() => flush(true))
+    .catch((error) => console.warn('[CloudSync] Upload failed:', error))
+    .finally(() => {
+      leavingFlush = null;
+    });
+}
+
 function handleAppStateChange(state: AppStateStatus) {
   if (
     state === 'active' &&
@@ -420,13 +439,13 @@ function handleAppStateChange(state: AppStateStatus) {
     pull().catch((error) =>
       console.warn('[CloudSync] Download failed:', error),
     );
-  } else if (state === 'background' && pushTimer) {
+  } else if (state === 'inactive' || state === 'background') {
     // Leaving the app: upload now instead of waiting out the timer, since
-    // the phone may suspend the app before it fires
-    clearTimeout(pushTimer);
-    flush(true).catch((error) =>
-      console.warn('[CloudSync] Upload failed:', error),
-    );
+    // the phone may suspend or kill the app before it fires. 'inactive' is
+    // the last event iOS sends before a swipe-away from the app switcher.
+    // Always, not only when an upload was waiting: playback saves its spot
+    // on this same event, after the store's last change scheduled nothing
+    leaveAppFlush();
   }
 }
 
@@ -492,6 +511,7 @@ function stop(): void {
   lastPullAt = 0;
   lastPositionsPushAt = 0;
   knownPlayed = {};
+  leavingFlush = null;
 }
 
 /** Downloads now, for pull-to-refresh or a "Sync now" button. */
