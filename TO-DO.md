@@ -780,6 +780,8 @@ Gathered 2026-12-27. None of these block TestFlight or the App Store.
 - [ ] Smoother drag auto-scroll in the queue (`react-native-sortables`)
 - [ ] An automated code review workflow on pull requests
 - [ ] Deployment workflows (EAS Workflows or GitHub Actions) instead of building by hand: build and submit to TestFlight first, then to the Google Play store once Android ships
+  - Start a release from a button (manual run) or a version tag, not on every merge
+  - Version tags use semantic versioning, `vMAJOR.MINOR.PATCH` (for example `v1.0.0`, `v1.0.1` for a bug fix, `v1.1.0` for a new feature). The tag should match `expo.version` in `app.json`, the version people see in the App Store; build numbers stay separate and EAS keeps counting them up (`appVersionSource: remote`, `autoIncrement`)
 - [ ] Remove the jsdom overrides in `pnpm-workspace.yaml` once `jest-environment-jsdom` depends on jsdom 27+
 - [ ] Report the Android duck-volume ratchet upstream (4.3)
 
