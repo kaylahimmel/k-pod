@@ -1,6 +1,7 @@
 import { AppState, AppStateStatus } from 'react-native';
 import { CLOUD_SYNC_ENABLED } from '../config/sync';
 import {
+  SIGN_OUT_UPLOAD_TIMEOUT_MS,
   SYNC_CATEGORIES,
   SYNC_POSITIONS_MIN_INTERVAL_MS,
   SYNC_PULL_MIN_INTERVAL_MS,
@@ -187,11 +188,21 @@ async function mergeRemote(category: SyncCategory, data: unknown) {
   }
 }
 
-/** Records that this phone and the cloud now agree on a document. */
-function markSynced(category: SyncCategory, updatedAt: number) {
+/**
+ * Records that this phone and the cloud now agree on a document. After an
+ * upload, pass the fingerprint of what was sent: the store may have changed
+ * while the request was out (positions save every 10 seconds during
+ * playback), and recording the store's current copy would mark that newer
+ * change as uploaded when it never was
+ */
+function markSynced(
+  category: SyncCategory,
+  updatedAt: number,
+  syncedHash: string = hashOf(category),
+) {
   syncStore.getState().setCategoryState(category, {
     syncedAt: updatedAt,
-    syncedHash: hashOf(category),
+    syncedHash,
     localChangedAt: null,
   });
 }
@@ -213,7 +224,7 @@ async function push(token: string, category: SyncCategory): Promise<void> {
     return; // Still marked as changed, so the next sync retries
   }
   if (result.data.status === 'saved') {
-    markSynced(category, updatedAt);
+    markSynced(category, updatedAt, fingerprint(JSON.stringify(data)));
     if (category === 'played') knownPlayed = data as SyncedPlayed;
     return;
   }
@@ -445,6 +456,31 @@ function start(userId: string): void {
   pull().catch((error) => console.warn('[CloudSync] Download failed:', error));
 }
 
+/**
+ * Uploads every change right away, before signing out. Positions wait up to a
+ * minute between uploads during playback, so without this the last minute of
+ * listening never reached the cloud: stop() throws the pending upload away.
+ * Must run while the sign-in token still works. Gives up after
+ * SIGN_OUT_UPLOAD_TIMEOUT_MS so a bad connection can't hold sign-out hostage;
+ * the phone keeps its copy either way
+ */
+async function uploadBeforeSignOut(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SIGN_OUT_UPLOAD_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([
+      flush(true).catch((error) =>
+        console.warn('[CloudSync] Upload before sign-out failed:', error),
+      ),
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Stops syncing (on sign-out). The phone keeps its data. */
 function stop(): void {
   unsubscribers.forEach((unsubscribe) => unsubscribe());
@@ -463,4 +499,10 @@ function syncNow(): Promise<void> {
   return pull();
 }
 
-export const CloudSyncService = { start, stop, syncNow, flush };
+export const CloudSyncService = {
+  start,
+  stop,
+  syncNow,
+  flush,
+  uploadBeforeSignOut,
+};

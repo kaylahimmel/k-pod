@@ -285,6 +285,18 @@ async function saveAndStopCurrent(): Promise<void> {
 }
 
 /**
+ * Saves where the person is, releases the audio and empties the player, for
+ * sign-out and account deletion. Without it the episode kept playing behind
+ * the sign-in screen, still saving positions with cloud sync switched off, and
+ * the next person to sign in on the phone inherited the old player
+ */
+export async function stopPlaybackForSignOut(): Promise<void> {
+  cancelInFlightLoad();
+  await saveAndStopCurrent();
+  clearPlayer();
+}
+
+/**
  * Loads the episode again after a short wait. Cancels whatever load the failed
  * player was part of, and does nothing if the user moves on during the wait,
  * since anything that starts or removes an episode changes loadGeneration.

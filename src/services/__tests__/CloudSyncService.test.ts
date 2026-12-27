@@ -11,6 +11,7 @@ import {
   syncStore,
 } from '../../stores';
 import {
+  SIGN_OUT_UPLOAD_TIMEOUT_MS,
   SYNC_POSITIONS_MIN_INTERVAL_MS,
   SYNC_PUSH_DEBOUNCE_MS,
 } from '../../constants';
@@ -263,6 +264,70 @@ describe('CloudSyncService', () => {
     expect(positions.mine.seconds).toBe(50);
     expect(positions.shared.seconds).toBe(900);
     expect(positions.theirs.seconds).toBe(5);
+  });
+
+  it('uploads the latest position before sign-out instead of waiting out the minute', async () => {
+    cloudHas({});
+    CloudSyncService.start('user-1');
+    await settle();
+    putDocument.mockClear();
+
+    // Within a minute of the first upload, so a normal flush would wait
+    playbackPositionStore.getState().setPosition('ep-1', 1234);
+    const done = CloudSyncService.uploadBeforeSignOut();
+    await settle();
+    await done;
+
+    const uploads = putDocument.mock.calls.filter(([, c]) => c === 'positions');
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0][2].data['ep-1'].seconds).toBe(1234);
+  });
+
+  it('signs out anyway when the upload before sign-out hangs', async () => {
+    cloudHas({});
+    CloudSyncService.start('user-1');
+    await settle();
+    putDocument.mockReturnValue(new Promise(() => undefined));
+    settingsStore.getState().updateSetting('defaultSpeed', 1.5);
+
+    let finished = false;
+    CloudSyncService.uploadBeforeSignOut().then(() => {
+      finished = true;
+    });
+    await settle();
+    expect(finished).toBe(false);
+
+    jest.advanceTimersByTime(SIGN_OUT_UPLOAD_TIMEOUT_MS);
+    await settle();
+    expect(finished).toBe(true);
+  });
+
+  it('still uploads a change made while an earlier upload was in flight', async () => {
+    cloudHas({});
+    CloudSyncService.start('user-1');
+    await settle();
+    putDocument.mockClear();
+
+    // Hold the next upload open, and save a newer position meanwhile
+    let finishUpload: (value: unknown) => void = () => undefined;
+    putDocument.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishUpload = resolve;
+        }),
+    );
+    playbackPositionStore.getState().setPosition('ep-1', 10);
+    const first = CloudSyncService.flush(true);
+    await settle();
+    playbackPositionStore.getState().setPosition('ep-1', 20);
+    finishUpload({ success: true, data: { status: 'saved' } });
+    await first;
+
+    // The 20 was never sent, so it must still count as a local change
+    await CloudSyncService.flush(true);
+    const uploads = putDocument.mock.calls.filter(([, c]) => c === 'positions');
+    expect(uploads).toHaveLength(2);
+    expect(uploads[1][2].data['ep-1'].seconds).toBe(20);
   });
 
   it('stops listening for changes after sign-out', async () => {

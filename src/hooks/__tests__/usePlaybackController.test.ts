@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import {
   restoreLastEpisode,
+  stopPlaybackForSignOut,
   usePlaybackActions,
   usePlaybackController,
   usePlaybackEvents,
@@ -1288,6 +1289,46 @@ describe('usePlaybackController', () => {
       expect(AudioPlayerService.unload).toHaveBeenCalled();
       expect(queueStore.getState().queue).toEqual([]);
       expect(playerStore.getState().currentEpisode).toBeNull();
+    });
+  });
+
+  describe('Signing out', () => {
+    it('saves the position, releases the audio and empties the player', async () => {
+      const save = jest
+        .spyOn(StorageService, 'savePlaybackPosition')
+        .mockResolvedValue();
+      act(() => {
+        const player = playerStore.getState();
+        player.setCurrentEpisode(mockEpisode);
+        player.setCurrentPodcast(mockPodcast);
+        player.setIsPlaying(true);
+        player.setPosition(754);
+      });
+
+      await act(async () => {
+        await stopPlaybackForSignOut();
+      });
+
+      expect(AudioPlayerService.unload).toHaveBeenCalled();
+      expect(save).toHaveBeenCalledWith('episode-1', 754);
+      const player = playerStore.getState();
+      expect(player.currentEpisode).toBeNull();
+      expect(player.isPlaying).toBe(false);
+      expect(player.position).toBe(0);
+      save.mockRestore();
+    });
+
+    it('does nothing to positions when the player is empty', async () => {
+      const save = jest
+        .spyOn(StorageService, 'savePlaybackPosition')
+        .mockResolvedValue();
+
+      await act(async () => {
+        await stopPlaybackForSignOut();
+      });
+
+      expect(save).not.toHaveBeenCalled();
+      save.mockRestore();
     });
   });
 

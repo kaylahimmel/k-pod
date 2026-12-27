@@ -3,7 +3,12 @@ import { useSettingsViewModel } from '../SettingsViewModel';
 import { podcastStore, settingsStore } from '../../../stores';
 import { authStore } from '../../../stores/authStore';
 import { historyStore } from '../../../stores/historyStore';
-import { AuthService, unregisterBackgroundRefresh } from '../../../services';
+import {
+  AuthService,
+  CloudSyncService,
+  unregisterBackgroundRefresh,
+} from '../../../services';
+import { stopPlaybackForSignOut } from '../../../hooks/usePlaybackController';
 import { Alert } from 'react-native';
 import {
   createMockAppSettings,
@@ -23,6 +28,11 @@ jest.mock('../../../stores', () => ({
 jest.mock('../../../services', () => ({
   unregisterBackgroundRefresh: jest.fn(),
   AuthService: { signOut: jest.fn() },
+  CloudSyncService: { uploadBeforeSignOut: jest.fn() },
+}));
+
+jest.mock('../../../hooks/usePlaybackController', () => ({
+  stopPlaybackForSignOut: jest.fn(),
 }));
 
 const mockUnregister = unregisterBackgroundRefresh as jest.Mock;
@@ -244,6 +254,37 @@ describe('useSettingsViewModel', () => {
       });
 
       expect(AuthService.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves the episode and uploads before signing out, in that order', async () => {
+      const calls: string[] = [];
+      (stopPlaybackForSignOut as jest.Mock).mockImplementation(async () => {
+        calls.push('stop playback');
+      });
+      (CloudSyncService.uploadBeforeSignOut as jest.Mock).mockImplementation(
+        async () => {
+          calls.push('upload');
+        },
+      );
+      (AuthService.signOut as jest.Mock).mockImplementation(async () => {
+        calls.push('sign out');
+      });
+      const { result } = renderHook(() => useSettingsViewModel());
+
+      act(() => {
+        result.current.handleSignOutPress();
+      });
+      const buttons = (Alert.alert as jest.Mock).mock.calls[0][2];
+      const signOutButton = buttons.find(
+        (button: { text: string }) => button.text === 'Sign Out',
+      );
+      await act(async () => {
+        await signOutButton.onPress();
+      });
+
+      // The upload needs the sign-in token, so it comes before sign-out, and
+      // after playback stops so the final position is part of it
+      expect(calls).toEqual(['stop playback', 'upload', 'sign out']);
     });
   });
 });
