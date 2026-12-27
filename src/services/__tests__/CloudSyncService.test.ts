@@ -4,12 +4,16 @@ import { AuthService } from '../AuthService';
 import { RefreshService } from '../RefreshService';
 import {
   historyStore,
+  playbackPositionStore,
   podcastStore,
   queueStore,
   settingsStore,
   syncStore,
 } from '../../stores';
-import { SYNC_PUSH_DEBOUNCE_MS } from '../../constants';
+import {
+  SYNC_POSITIONS_MIN_INTERVAL_MS,
+  SYNC_PUSH_DEBOUNCE_MS,
+} from '../../constants';
 import { SyncCategory, SyncDocuments } from '../../models';
 import { toSyncedSubscriptions } from '../../utils/syncUtils';
 import { makeEpisode, makePodcast } from '../../__mocks__/mockSync';
@@ -60,6 +64,7 @@ describe('CloudSyncService', () => {
     historyStore.setState({ history: [] });
     settingsStore.getState().resetSettings();
     syncStore.getState().reset();
+    playbackPositionStore.setState({ positions: {} });
     (AuthService.getAccessToken as jest.Mock).mockResolvedValue('token');
     putDocument.mockResolvedValue({ success: true, data: { status: 'saved' } });
     (RefreshService.refreshPodcast as jest.Mock).mockResolvedValue({
@@ -83,6 +88,7 @@ describe('CloudSyncService', () => {
     expect(pushedCategories().sort()).toEqual([
       'history',
       'played',
+      'positions',
       'queue',
       'settings',
       'subscriptions',
@@ -213,6 +219,50 @@ describe('CloudSyncService', () => {
       ([, category]) => category === 'subscriptions',
     );
     expect(uploadedSubs?.[2].data).toEqual([]);
+  });
+
+  it('uploads playback positions at most once a minute while listening', async () => {
+    cloudHas({});
+    CloudSyncService.start('user-1');
+    await settle();
+
+    playbackPositionStore.getState().setPosition('ep-1', 10);
+    jest.advanceTimersByTime(SYNC_PUSH_DEBOUNCE_MS);
+    await settle();
+    // The first sync just uploaded positions, so this one waits
+    expect(pushedCategories().filter((c) => c === 'positions')).toHaveLength(1);
+
+    jest.advanceTimersByTime(SYNC_POSITIONS_MIN_INTERVAL_MS);
+    await settle();
+    const uploads = putDocument.mock.calls.filter(([, c]) => c === 'positions');
+    expect(uploads).toHaveLength(2);
+    expect(uploads[1][2].data['ep-1'].seconds).toBe(10);
+  });
+
+  it('keeps the newest position per episode from either phone', async () => {
+    playbackPositionStore.setState({
+      positions: {
+        mine: { seconds: 50, savedAt: 2000 },
+        shared: { seconds: 10, savedAt: 1000 },
+      },
+    });
+    cloudHas({
+      positions: {
+        data: {
+          shared: { seconds: 900, savedAt: 3000 },
+          theirs: { seconds: 5, savedAt: 1500 },
+        },
+        updatedAt: 3000,
+      },
+    });
+
+    CloudSyncService.start('user-1');
+    await settle();
+
+    const { positions } = playbackPositionStore.getState();
+    expect(positions.mine.seconds).toBe(50);
+    expect(positions.shared.seconds).toBe(900);
+    expect(positions.theirs.seconds).toBe(5);
   });
 
   it('stops listening for changes after sign-out', async () => {

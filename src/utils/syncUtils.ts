@@ -5,6 +5,7 @@ import {
   QueueItem,
   SyncCategory,
   SyncedPlayed,
+  SyncedPositions,
   SyncedQueue,
   SyncedSettings,
   SyncedSubscription,
@@ -117,10 +118,38 @@ export function mergePlayed(a: SyncedPlayed, b: SyncedPlayed): SyncedPlayed {
 }
 
 /**
+ * Combines two sets of playback positions: for each episode, the most
+ * recent save wins, whichever phone it came from
+ */
+export function mergePositions(
+  a: SyncedPositions,
+  b: SyncedPositions,
+): SyncedPositions {
+  const merged: SyncedPositions = { ...a };
+  for (const [episodeId, saved] of Object.entries(b)) {
+    const current = merged[episodeId];
+    if (!current || saved.savedAt > current.savedAt) merged[episodeId] = saved;
+  }
+  return merged;
+}
+
+/** Keeps only the `limit` most recently saved positions. */
+export function newestPositions(
+  positions: SyncedPositions,
+  limit: number,
+): SyncedPositions {
+  const entries = Object.entries(positions);
+  if (entries.length <= limit) return positions;
+  return Object.fromEntries(
+    entries.sort(([, a], [, b]) => b.savedAt - a.savedAt).slice(0, limit),
+  );
+}
+
+/**
  * Combines this phone's data with the cloud's the first time an account
  * syncs on a phone, so nothing either side had is lost:
  * - subscriptions and history: everything from both, no duplicates
- * - played: union
+ * - played: union; positions: newest save per episode
  * - queue and settings: the cloud's copy when there is one (an order can't
  *   be sensibly combined, and settings are one person's choices either way)
  */
@@ -154,6 +183,11 @@ export function mergeFirstSync<C extends SyncCategory>(
       return mergePlayed(
         local as SyncedPlayed,
         remote as SyncedPlayed,
+      ) as SyncPayloads[C];
+    case 'positions':
+      return mergePositions(
+        local as SyncedPositions,
+        remote as SyncedPositions,
       ) as SyncPayloads[C];
     case 'queue':
       return (

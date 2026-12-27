@@ -38,6 +38,7 @@ export const SYNC_CATEGORIES = [
   'queue',
   'history',
   'played',
+  'positions',
   'settings',
 ] as const;
 export type SyncCategory = (typeof SYNC_CATEGORIES)[number];
