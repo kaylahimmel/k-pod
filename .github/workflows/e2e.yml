@@ -182,15 +182,15 @@ jobs:
             -destination "id=${SIMULATOR_UDID}" \
             -derivedDataPath build/audit \
             > build/audit.log 2>&1 || status=$?
-          # The issues, one line each, then the screens they were on
-          grep -E '\[audit\] ' build/audit.log | sed 's/.*\[audit\] //' || true
+          # Each distinct issue on one line, then the screens it was on
+          grep -E '\[audit\] ' build/audit.log | awk -F ' [|] on: ' '{ sub(/.*\[audit\] /, "", $1); print $1; if ($2 != "") print "    on: " $2 }' || true
           if [ "${status}" -ne 0 ]; then
             if ! grep -q '\[audit\] ' build/audit.log; then
               echo "::error::The audit didn't run. The end of its log:"
               grep -E 'error:|error -|failed' build/audit.log | head -30
               tail -60 build/audit.log
             else
-              grep -E "Couldn't|couldn't run|XCTAssert|error:" build/audit.log | head -20 || true
+              grep -E "Couldn't|couldn't run" build/audit.log | head -20 || true
               echo "::error::Apple's accessibility audit found issues (listed above)"
             fi
           fi

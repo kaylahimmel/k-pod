@@ -45,11 +45,6 @@ final class AccessibilityAuditTests: XCTestCase {
     try toggleDarkMode()
     try auditSignedInScreens(theme: "dark")
     try toggleDarkMode()
-
-    XCTAssertTrue(
-      findings.isEmpty,
-      "The accessibility audit found \(findings.count) issue(s). The [audit] lines in the log list them."
-    )
   }
 
   // MARK: - Screens
@@ -172,8 +167,10 @@ final class AccessibilityAuditTests: XCTestCase {
     }
   }
 
-  /// Prints each distinct issue once, with every screen it appeared on, as
-  /// lines starting with [audit] so the workflow can pick them out.
+  /// Reports each distinct issue once, with every screen it appeared on, as
+  /// a test failure that starts with [audit]. xcodebuild prints failures in
+  /// its log (it doesn't print a UI test's own output), so the workflow can
+  /// pick these lines out. Any issue fails the test.
   private func report() {
     var order: [String] = []
     var screens: [String: [String]] = [:]
@@ -182,10 +179,11 @@ final class AccessibilityAuditTests: XCTestCase {
       if screens[key] == nil { order.append(key) }
       screens[key, default: []].append(finding.screen)
     }
-    print("[audit] \(findings.count) issue(s), \(order.count) distinct")
     for key in order {
-      print("[audit] \(key)")
-      print("[audit]     on: \(screens[key, default: []].joined(separator: ", "))")
+      XCTFail("[audit] \(key) | on: \(screens[key, default: []].joined(separator: ", "))")
+    }
+    if !order.isEmpty {
+      XCTFail("[audit] \(findings.count) issue(s), \(order.count) distinct")
     }
   }
 
