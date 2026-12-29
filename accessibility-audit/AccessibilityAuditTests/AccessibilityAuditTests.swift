@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 /// Runs Apple's accessibility audit (`performAccessibilityAudit()`, the same
@@ -160,7 +161,7 @@ final class AccessibilityAuditTests: XCTestCase {
             // Without an element, Apple's longer description is the only
             // clue to what it found
             element: issue.element == nil
-              ? "(no element) \(issue.detailedDescription)"
+              ? "(no element) \(issue.detailedDescription) \(self.unreachableText())"
               : Self.describe(issue.element)
           )
         )
@@ -169,6 +170,41 @@ final class AccessibilityAuditTests: XCTestCase {
     } catch {
       XCTFail("\(screen): the audit couldn't run: \(error)")
     }
+  }
+
+  /// "Potentially inaccessible text" names no element: the audit read text in
+  /// a picture of the screen that no element's name contains. This does the
+  /// same comparison and lists the words, with where they are, so the log says
+  /// what to fix.
+  private func unreachableText() -> String {
+    let screenshot = app.screenshot().image
+    guard let image = screenshot.cgImage else { return "" }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    do {
+      try VNImageRequestHandler(cgImage: image).perform([request])
+    } catch {
+      return "Couldn't read the screenshot: \(error)"
+    }
+
+    func plain(_ text: String) -> String {
+      text.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    let names = plain(
+      app.descendants(matching: .any).allElementsBoundByIndex
+        .map { "\($0.label) \($0.value as? String ?? "")" }.joined()
+    )
+    let missing = (request.results ?? []).compactMap { result -> String? in
+      guard let text = result.topCandidates(1).first?.string else { return nil }
+      let words = plain(text)
+      if words.isEmpty || names.contains(words) { return nil }
+      // Vision measures from the bottom left, as a fraction of the picture
+      let box = result.boundingBox
+      let x = Int(box.minX * screenshot.size.width)
+      let y = Int((1 - box.maxY) * screenshot.size.height)
+      return "\"\(text)\" at x\(x) y\(y)"
+    }
+    return "Text no element names: \(missing.isEmpty ? "none found" : missing.joined(separator: ", "))"
   }
 
   /// Reports each distinct issue once, with every screen it appeared on, as
