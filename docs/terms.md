@@ -30,7 +30,11 @@ Apple's agreement allows.
 
 To use K-Pod you create an account with an email address and a password. You
 need to be at least 13 years old, or the minimum age to use online services
-where you live if that's higher.
+where you live if that's higher. If you're under 18, you need permission from
+a parent or guardian. Where the law requires it, Apple checks your age range
+and your parent's permission for us, and K-Pod asks you to share your age
+range from Apple before you can use the app (see the
+[Privacy Policy]({{ '/privacy/' | relative_url }})).
 
 - Give a real email address that you can receive mail at. We use it to sign
   you in, confirm your account and send password reset codes.

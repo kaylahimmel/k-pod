@@ -6,13 +6,15 @@ Added 2026-12-27 with the release-readiness PR. Work top to bottom: each group n
 
 ### Any time (no need to wait for the PR)
 
-- [ ] Check the legal pages load: <https://kaylahimmel.github.io/k-pod/privacy/> and <https://kaylahimmel.github.io/k-pod/support/>. If they don't, turn on GitHub Pages (repo Settings > Pages > branch `main`, folder `/docs`). Settings > Legal in the app and the App Store listing both link here
+- [x] Check the legal pages load: <https://kaylahimmel.github.io/k-pod/privacy/> and <https://kaylahimmel.github.io/k-pod/support/>. If they don't, turn on GitHub Pages (repo Settings > Pages > branch `main`, folder `/docs`). Settings > Legal in the app and the App Store listing both link here
 - [ ] Create the support address `kpod-feedback@bespokebits.dev` (or change `contact_email` in `docs/_config.yml`). Every legal page and the support page show it
 - [ ] Once the K-Pod site is live, merge the Bespoke Bits homepage's K-Pod section (bespokebits/bespoke-bits-web PR 75), which links to it
-- [ ] AWS console: delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter (step-by-step: the "K-Pod launch cleanup steps" doc)
-- [ ] AWS Billing console: set a Budget alert (for example $5/month)
-- [ ] Firebase console: archive or delete the old Firebase project
+- [x] AWS console: delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter (step-by-step: the "K-Pod launch cleanup steps" doc). Done 2026-12-29: there was no old table (the only one, `BackendStack-SyncTable…`, is the live one: never delete it), and the parameter was already gone
+- [x] AWS Billing console: budget alerts ($5 forecast at 50%, $0.01 actual, $5 actual) and Cost Anomaly Detection (daily summary, $1)
+- [x] Firebase console: delete the old Firebase project (deleted 2026-12-29; restorable for 30 days)
 - [ ] After the PR merges: check the new **CI** check is green on `main` (Actions tab). Optional: make it a required check for merging (Settings > Branches)
+
+- [ ] Merge the age check PR (Apple's Declared Age Range, via `expo-age-range`) before the first TestFlight build. Texas has required it since June 4, 2026, and California and Alabama start January 1, 2027. It adds a native module, so run `pnpm prebuild:clean` after pulling it
 
 ### Apple account
 
@@ -33,6 +35,7 @@ Added 2026-12-27 with the release-readiness PR. Work top to bottom: each group n
 - [ ] Sign out and back in: subscriptions, queue and (once that fix merges) episode progress come back
 - [ ] Tap another queue episode in the last few seconds of the one playing: the tapped one plays and the finished one leaves the queue
 - [ ] Forgot password, change password, then delete account (use a throwaway account)
+- [ ] Age check: on an adult Apple Account outside Texas, K-Pod opens with no age prompt. If you can, try a Texas test account or a child account in your Family Sharing group: K-Pod asks to share the age range, and an under-13 range shows the "K-Pod is for ages 13 and up" screen
 
 ### App Store submission
 
