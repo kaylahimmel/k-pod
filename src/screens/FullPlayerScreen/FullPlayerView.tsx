@@ -13,9 +13,10 @@ import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFullPlayerViewModel } from './FullPlayerViewModel';
-import { FullPlayerViewProps, PLAYBACK_SPEEDS } from './FullPlayer.types';
+import { FullPlayerViewProps } from './FullPlayer.types';
 import { createStyles } from './FullPlayer.styles';
-import { PlaybackSpeed } from '../../models';
+import { PLAYBACK_SPEEDS, PlaybackSpeed } from '../../models';
+import { speedAccessibilityLabel } from '../../utils';
 import { useSettingsStore, useThemeColors, useThemedStyles } from '../../hooks';
 import {
   HeaderBackButton,
@@ -201,6 +202,10 @@ export const FullPlayerView = ({
                       viewModel.speed === speed && styles.speedOptionSelected,
                     ]}
                     onPress={() => handleSpeedSelect(speed)}
+                    accessibilityRole='button'
+                    accessibilityLabel={speedAccessibilityLabel(speed)}
+                    // The choice is otherwise shown only by color
+                    accessibilityState={{ selected: viewModel.speed === speed }}
                   >
                     <Text
                       style={[

@@ -92,11 +92,11 @@ describe('settingsStore', () => {
 
     it('should handle partial updates', () => {
       settingsStore.getState().updateSettings({
-        defaultSpeed: 0.75,
+        defaultSpeed: 0.7,
       });
 
       const state = settingsStore.getState();
-      expect(state.settings.defaultSpeed).toBe(0.75);
+      expect(state.settings.defaultSpeed).toBe(0.7);
       expect(state.settings.autoPlayNext).toBe(defaultSettings.autoPlayNext);
     });
 
@@ -106,12 +106,12 @@ describe('settingsStore', () => {
       });
 
       settingsStore.getState().updateSettings({
-        defaultSpeed: 1.25,
+        defaultSpeed: 1.2,
       });
 
       const state = settingsStore.getState();
       expect(state.settings.autoPlayNext).toBe(false);
-      expect(state.settings.defaultSpeed).toBe(1.25);
+      expect(state.settings.defaultSpeed).toBe(1.2);
     });
   });
 
@@ -119,7 +119,7 @@ describe('settingsStore', () => {
     it('should load and replace entire settings object', () => {
       const newSettings: AppSettings = createMockAppSettings({
         autoPlayNext: false,
-        defaultSpeed: 0.75,
+        defaultSpeed: 0.7,
         downloadOnWiFi: false,
         skipForwardSeconds: 45,
         skipBackwardSeconds: 10,
@@ -200,13 +200,46 @@ describe('settingsStore', () => {
     });
   });
 
+  describe('defaultSpeed from before the 0.1-step speeds', () => {
+    it('snaps a saved 1.25x to 1.3x on restart, so the picker highlights it', async () => {
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(
+        JSON.stringify({
+          state: { settings: { ...defaultSettings, defaultSpeed: 1.25 } },
+          version: 0,
+        }),
+      );
+
+      await settingsStore.persist.rehydrate();
+
+      expect(settingsStore.getState().settings.defaultSpeed).toBe(1.3);
+    });
+
+    it('snaps a synced 0.75x from another phone to 0.8x', () => {
+      // Cloud sync applies remote settings through updateSettings, and its
+      // payload is untyped JSON, so an old speed can arrive here
+      settingsStore.getState().updateSettings({
+        defaultSpeed: 0.75 as AppSettings['defaultSpeed'],
+      });
+
+      expect(settingsStore.getState().settings.defaultSpeed).toBe(0.8);
+    });
+
+    it('leaves defaultSpeed alone when an update does not include it', () => {
+      settingsStore.getState().updateSetting('defaultSpeed', 1.2);
+
+      settingsStore.getState().updateSettings({ autoPlayNext: false });
+
+      expect(settingsStore.getState().settings.defaultSpeed).toBe(1.2);
+    });
+  });
+
   describe('complex scenarios', () => {
     it('should load saved settings, then reset to defaults', () => {
       const state = settingsStore.getState();
 
       const newSettings: AppSettings = createMockAppSettings({
         autoPlayNext: false,
-        defaultSpeed: 1.75,
+        defaultSpeed: 1.8,
         downloadOnWiFi: false,
         skipForwardSeconds: 45,
         skipBackwardSeconds: 20,

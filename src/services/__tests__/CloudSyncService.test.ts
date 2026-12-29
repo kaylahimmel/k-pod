@@ -389,7 +389,7 @@ describe('CloudSyncService', () => {
     CloudSyncService.stop();
     putDocument.mockClear();
 
-    settingsStore.getState().updateSetting('defaultSpeed', 1.25);
+    settingsStore.getState().updateSetting('defaultSpeed', 1.2);
     jest.advanceTimersByTime(SYNC_PUSH_DEBOUNCE_MS);
     await settle();
 

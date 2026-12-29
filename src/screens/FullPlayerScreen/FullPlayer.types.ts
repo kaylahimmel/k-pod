@@ -74,10 +74,3 @@ export interface FullPlayerViewModel {
   handleBack: () => void;
   handleLinkPress: (url: string) => void;
 }
-
-/**
- * Available playback speeds for the speed picker
- */
-export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [
-  0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2,
-];

@@ -43,12 +43,12 @@ describe('useSettingsStore', () => {
 
     act(() => {
       result.current.updateSettings({
-        defaultSpeed: 0.75,
+        defaultSpeed: 0.7,
         skipForwardSeconds: 45,
       });
     });
 
-    expect(result.current.settings.defaultSpeed).toBe(0.75);
+    expect(result.current.settings.defaultSpeed).toBe(0.7);
     expect(result.current.settings.skipForwardSeconds).toBe(45);
     expect(result.current.settings.autoPlayNext).toBe(true); // unchanged
   });

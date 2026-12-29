@@ -15,7 +15,7 @@ describe('usePlayerControlsViewModel', () => {
     expect(result.current.defaultSpeed).toBe(1);
     expect(result.current.skipForwardSeconds).toBe(30);
     expect(result.current.skipBackwardSeconds).toBe(15);
-    expect(result.current.speedOptions).toHaveLength(7);
+    expect(result.current.speedOptions).toHaveLength(16);
     expect(result.current.skipForwardOptions).toHaveLength(5);
     expect(result.current.skipBackwardOptions).toHaveLength(4);
   });
