@@ -116,4 +116,19 @@ describe('HeaderPodcast', () => {
 
     expect(getByText('Episodes')).toBeTruthy();
   });
+
+  it('names the cover art for screen readers', () => {
+    const { getByRole } = render(
+      <HeaderPodcast
+        podcast={mockPodcast}
+        onUnsubscribe={jest.fn()}
+        showFullDescription={false}
+        onToggleDescription={jest.fn()}
+      />,
+    );
+
+    expect(
+      getByRole('image', { name: `${mockPodcast.title} cover art` }),
+    ).toBeTruthy();
+  });
 });

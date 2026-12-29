@@ -1,0 +1,262 @@
+import XCTest
+
+/// Runs Apple's accessibility audit (`performAccessibilityAudit()`, the same
+/// checks as Xcode's Accessibility Inspector) on K-Pod's screens, in light and
+/// dark mode.
+///
+/// The Maestro flows already check that every control has a name. This audit
+/// catches what a name check can't: text too faint to read (contrast), text
+/// that doesn't grow with the phone's text size (Dynamic Type) or gets cut
+/// off, tap targets that are too small, and elements VoiceOver can't describe.
+///
+/// Every issue is collected rather than stopping at the first, so one run
+/// lists them all. The test fails at the end if there were any.
+final class AccessibilityAuditTests: XCTestCase {
+  /// K-Pod, installed on the simulator by the e2e workflow. Must match
+  /// ios.bundleIdentifier in app.json.
+  private let app = XCUIApplication(bundleIdentifier: "dev.bespokebits.kpod")
+
+  private struct Finding {
+    let screen: String
+    let type: String
+    let summary: String
+    let element: String
+  }
+
+  private var findings: [Finding] = []
+
+  override func setUp() {
+    super.setUp()
+    continueAfterFailure = true
+  }
+
+  func testEveryScreen() throws {
+    defer { report() }
+    app.launch()
+
+    // With accounts switched off (ACCOUNTS_ENABLED) the app opens on the tabs
+    let first = try waitFor("Email address|Library, tab.*", timeout: 60)
+    if first.label.lowercased() == "email address" {
+      try auditSignedOutScreens()
+      try signIn()
+    }
+
+    try auditSignedInScreens(theme: "light")
+    try toggleDarkMode()
+    try auditSignedInScreens(theme: "dark")
+    try toggleDarkMode()
+  }
+
+  // MARK: - Screens
+
+  private func auditSignedOutScreens() throws {
+    audit("Sign in")
+
+    try tap("Sign up")
+    try waitFor("Create account")
+    audit("Sign up")
+    try tap("Sign in")
+
+    try tap("Forgot password", timeout: 10)
+    try waitFor("Send reset code")
+    audit("Forgot password")
+    try tap("Back to sign in")
+    try waitFor("Forgot password")
+  }
+
+  private func signIn() throws {
+    let environment = ProcessInfo.processInfo.environment
+    // xcodebuild passes TEST_RUNNER_E2E_TEST_EMAIL in as E2E_TEST_EMAIL
+    guard let email = environment["E2E_TEST_EMAIL"], !email.isEmpty,
+          let password = environment["E2E_TEST_PASSWORD"], !password.isEmpty
+    else {
+      XCTFail("E2E_TEST_EMAIL and E2E_TEST_PASSWORD must be set to audit the signed-in screens")
+      throw AuditError.missingCredentials
+    }
+
+    let emailField = app.textFields["Email address"]
+    emailField.tap()
+    emailField.typeText(email)
+    let passwordField = app.secureTextFields["Password"]
+    passwordField.tap()
+    passwordField.typeText(password)
+    // Tapping the heading closes the keyboard so it can't cover the button
+    try tap("Welcome back")
+    try tap("Sign in")
+    try waitFor("Library, tab.*", timeout: 60)
+  }
+
+  private func auditSignedInScreens(theme: String) throws {
+    try tap("Library, tab.*")
+    try waitFor("Add podcast")
+    audit("Library (\(theme))")
+
+    // The CI test user's library syncs between runs, so it usually holds the
+    // podcast that the discover-and-play flow subscribes to
+    let podcast = element("Radiolab, .*")
+    if podcast.waitForExistence(timeout: 5) {
+      podcast.tap()
+      try waitFor("Go back")
+      audit("Podcast (\(theme))")
+      try tap("Go back")
+    }
+
+    try tap("Discover, tab.*")
+    try waitFor("Search podcasts")
+    audit("Discover (\(theme))")
+
+    try tap("Up Next, tab.*")
+    try waitFor("Up Next")
+    audit("Up Next (\(theme))")
+
+    try tap("Settings, tab.*")
+    try waitFor("Dark Mode")
+    audit("Settings (\(theme))")
+
+    let pages: [(row: String, name: String)] = [
+      ("Listening History.*", "Listening History"),
+      ("Notifications.*", "Notifications"),
+      ("Player Controls.*", "Player Controls"),
+      ("Change Password.*", "Change Password"),
+      ("Legal.*", "Legal"),
+      ("App Information.*", "App Information"),
+    ]
+    for page in pages {
+      let row = element(page.row)
+      guard scrollTo(row) else { continue } // e.g. Change Password with accounts off
+      row.tap()
+      try waitFor("Go back")
+      audit("\(page.name) (\(theme))")
+      try tap("Go back")
+    }
+
+    scrollTo(element("Dark Mode"), direction: .down)
+  }
+
+  private func toggleDarkMode() throws {
+    try tap("Settings, tab.*")
+    let toggle = app.switches["Dark Mode"]
+    guard toggle.waitForExistence(timeout: 10) else {
+      XCTFail("Couldn't find the Dark Mode switch")
+      throw AuditError.missing("Dark Mode")
+    }
+    toggle.tap()
+  }
+
+  // MARK: - Audit
+
+  /// Audits whatever is on screen now and records every issue under `screen`.
+  private func audit(_ screen: String) {
+    // Let navigation and fade-in animations finish, or contrast is measured
+    // on half-faded text
+    sleep(1)
+    do {
+      try app.performAccessibilityAudit(for: .all) { issue in
+        self.findings.append(
+          Finding(
+            screen: screen,
+            type: Self.name(of: issue.auditType),
+            summary: issue.compactDescription,
+            // Without an element, Apple's longer description is the only
+            // clue to what it found
+            element: issue.element == nil
+              ? "(no element) \(issue.detailedDescription)"
+              : Self.describe(issue.element)
+          )
+        )
+        return true // recorded, so the audit carries on instead of failing here
+      }
+    } catch {
+      XCTFail("\(screen): the audit couldn't run: \(error)")
+    }
+  }
+
+  /// Reports each distinct issue once, with every screen it appeared on, as
+  /// a test failure that starts with [audit]. xcodebuild prints failures in
+  /// its log (it doesn't print a UI test's own output), so the workflow can
+  /// pick these lines out. Any issue fails the test.
+  private func report() {
+    var order: [String] = []
+    var screens: [String: [String]] = [:]
+    for finding in findings {
+      let key = "[\(finding.type)] \(finding.summary): \(finding.element)"
+      if screens[key] == nil { order.append(key) }
+      screens[key, default: []].append(finding.screen)
+    }
+    for key in order {
+      XCTFail("[audit] \(key) | on: \(screens[key, default: []].joined(separator: ", "))")
+    }
+    if !order.isEmpty {
+      XCTFail("[audit] \(findings.count) issue(s), \(order.count) distinct")
+    }
+  }
+
+  private static func name(of type: XCUIAccessibilityAuditType) -> String {
+    let known: [(XCUIAccessibilityAuditType, String)] = [
+      (.contrast, "contrast"),
+      (.dynamicType, "dynamic type"),
+      (.textClipped, "text clipped"),
+      (.hitRegion, "hit region"),
+      (.sufficientElementDescription, "element description"),
+      (.elementDetection, "element detection"),
+      (.trait, "trait"),
+    ]
+    return known.first { type.contains($0.0) }?.1 ?? "type \(type.rawValue)"
+  }
+
+  private static func describe(_ element: XCUIElement?) -> String {
+    guard let element, element.exists else { return "(no element)" }
+    let name = element.label.isEmpty ? element.identifier : element.label
+    let frame = element.frame
+    return "\"\(name.prefix(60))\" (\(element.elementType.rawValue)) at "
+      + "x\(Int(frame.minX)) y\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
+  }
+
+  // MARK: - Finding elements
+
+  private enum AuditError: Error {
+    case missing(String)
+    case missingCredentials
+  }
+
+  /// The first element whose VoiceOver name matches `pattern` in full,
+  /// ignoring case (the same matching Maestro uses). Buttons come first, so
+  /// "Sign in" finds the button rather than a heading with the same words.
+  private func element(_ pattern: String) -> XCUIElement {
+    let predicate = NSPredicate(format: "label MATCHES[c] %@", pattern)
+    let button = app.buttons.matching(predicate).firstMatch
+    if button.exists { return button }
+    return app.descendants(matching: .any).matching(predicate).firstMatch
+  }
+
+  @discardableResult
+  private func waitFor(_ pattern: String, timeout: TimeInterval = 15) throws -> XCUIElement {
+    let deadline = Date().addingTimeInterval(timeout)
+    repeat {
+      let match = element(pattern)
+      if match.exists { return match }
+      usleep(250_000)
+    } while Date() < deadline
+    XCTFail("Couldn't find \"\(pattern)\" within \(Int(timeout))s")
+    throw AuditError.missing(pattern)
+  }
+
+  private func tap(_ pattern: String, timeout: TimeInterval = 15) throws {
+    try waitFor(pattern, timeout: timeout).tap()
+  }
+
+  /// Swipes until `element` can be tapped. Returns false if it never appears.
+  @discardableResult
+  private func scrollTo(_ element: XCUIElement, direction: ScrollDirection = .up) -> Bool {
+    for _ in 0..<8 {
+      if element.exists && element.isHittable { return true }
+      switch direction {
+      case .up: app.swipeUp()
+      case .down: app.swipeDown()
+      }
+    }
+    return element.exists && element.isHittable
+  }
+
+  private enum ScrollDirection { case up, down }
+}
