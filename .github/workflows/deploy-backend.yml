@@ -1,0 +1,89 @@
+name: Deploy backend
+
+# CD (Continuous Deployment) for the AWS backend in backend/. Whenever backend
+# code lands on main, this runs the same `pnpm cdk deploy` you'd run on your
+# Mac, so the deployed Lambda, API and database settings never fall behind
+# main. App-only merges skip it: there'd be nothing to change in AWS.
+#
+# It signs into AWS with OIDC (OpenID Connect), not stored keys: GitHub gives
+# the run a short-lived signed token, and AWS swaps it for the GitHubDeployRole
+# only if the token says it came from main of kaylahimmel/k-pod. That role is
+# made by backend/lib/github-deploy-stack.ts (deployed once by hand) and its
+# ARN lives in the AWS_DEPLOY_ROLE_ARN repository variable.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  # The "Run workflow" button in the Actions tab, for a deploy by hand. It must
+  # be run from main: the AWS role refuses tokens from any other branch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Lets the job ask GitHub for the OIDC token
+
+# One deploy at a time, and never cancel one halfway: a CloudFormation update
+# stopped mid-way has to roll back, which is slow and messy. A newer push waits
+# for the running deploy, then deploys the latest main
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy BackendStack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The job also refuses to run from any branch but main, before touching AWS
+    if: github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      # backend/package.json has no "packageManager" field, so this reads the
+      # app's, and both use the same pnpm
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Same checks as ci.yml's backend job. A broken build never reaches AWS
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Unit tests
+        run: pnpm test --ci
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-session-name: k-pod-deploy-${{ github.run_id }}
+          # Session tags need an extra sts:TagSession permission on the role,
+          # and nothing here uses them
+          role-skip-session-tagging: true
+
+      # Prints what's about to change (Lambda code, routes, IAM) in the log,
+      # so a later bug hunt can see exactly what each deploy did
+      - name: Show changes
+        run: pnpm cdk diff BackendStack --no-notices
+
+      # --require-approval never: locally, cdk stops to ask "are you sure?"
+      # about IAM changes. There's nobody to answer here; the review happened
+      # on the pull request
+      - name: Deploy
+        run: pnpm cdk deploy BackendStack --require-approval never --no-notices
