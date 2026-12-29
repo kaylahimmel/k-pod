@@ -1,5 +1,51 @@
 # Podcast App Development To-Do List
 
+## Release checklist (Kayla)
+
+Added 2026-12-27 with the release-readiness PR. Work top to bottom: each group needs the one before it, except the first, which can be done any time.
+
+### Any time (no need to wait for the PR)
+
+- [x] Check the legal pages load: <https://kaylahimmel.github.io/k-pod/privacy/> and <https://kaylahimmel.github.io/k-pod/support/>. If they don't, turn on GitHub Pages (repo Settings > Pages > branch `main`, folder `/docs`). Settings > Legal in the app and the App Store listing both link here
+- [ ] Create the support address `kpod-feedback@bespokebits.dev` (or change `contact_email` in `docs/_config.yml`). Every legal page and the support page show it
+- [ ] Once the K-Pod site is live, merge the Bespoke Bits homepage's K-Pod section (bespokebits/bespoke-bits-web PR 75), which links to it
+- [x] AWS console: delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter (step-by-step: the "K-Pod launch cleanup steps" doc). Done 2026-12-29: there was no old table (the only one, `BackendStack-SyncTable…`, is the live one: never delete it), and the parameter was already gone
+- [x] AWS Billing console: budget alerts ($5 forecast at 50%, $0.01 actual, $5 actual) and Cost Anomaly Detection (daily summary, $1)
+- [x] Firebase console: delete the old Firebase project (deleted 2026-12-29; restorable for 30 days)
+- [ ] After the PR merges: check the new **CI** check is green on `main` (Actions tab). Optional: make it a required check for merging (Settings > Branches)
+
+- [ ] Merge the age check PR (Apple's Declared Age Range, via `expo-age-range`) before the first TestFlight build. Texas has required it since June 4, 2026, and California and Alabama start January 1, 2027. It adds a native module, so run `pnpm prebuild:clean` after pulling it
+
+### Apple account
+
+- [ ] Get the paid Apple Developer account for Bespoke Bits (<kayla@bespokebits.dev>)
+- [ ] In App Store Connect, create the app: name "K-Pod: Podcast Player", bundle ID `dev.bespokebits.kpod`. `eas build` offers to register the bundle ID and make the signing certificates if they don't exist yet
+
+### First TestFlight build
+
+- [ ] `eas build --platform ios --profile production`
+- [ ] `eas submit --platform ios --latest`
+- [ ] Add yourself as an internal tester in TestFlight and install the build on your iPhone
+
+### Test on a real iPhone
+
+- [ ] Sign up (the code email arrives), sign in, subscribe, build a queue, play
+- [ ] Lock Screen and Control Center controls, and playback with the screen off (the iOS 27 simulator can't show these)
+- [ ] New-episode notifications
+- [ ] Sign out and back in: subscriptions, queue and (once that fix merges) episode progress come back
+- [ ] Tap another queue episode in the last few seconds of the one playing: the tapped one plays and the finished one leaves the queue
+- [ ] Forgot password, change password, then delete account (use a throwaway account)
+- [ ] Age check: on an adult Apple Account outside Texas, K-Pod opens with no age prompt. If you can, try a Texas test account or a child account in your Family Sharing group: K-Pod asks to share the age range, and an under-13 range shows the "K-Pod is for ages 13 and up" screen
+
+### App Store submission
+
+- [ ] App Privacy in App Store Connect, to match the privacy manifest: **Contact Info > Email Address**, **Identifiers > User ID**, **User Content > Other User Content**, **Usage Data > Product Interaction**. For each: linked to the user, used for App Functionality, not used for tracking
+- [ ] Make the App Review demo account: `backend/scripts/create-test-user.sh <UserPoolId> <new email> <password>` (not the e2e user), then enter it under App Review Information
+- [ ] Screenshots, in the iPhone size App Store Connect asks for
+- [ ] Push the listing from `store.config.json`: `eas metadata:push`
+- [ ] Age rating questionnaire and price (free)
+- [ ] Submit for review
+
 ## Phase 1: Project Setup & Configuration
 
 ### 1.1 Initialize Project
@@ -125,10 +171,11 @@
 - [ ] Android bug: an episode shows as playing with no sound (seen on the emulator). Pause and play don't recover it, but loading a different episode does. Undiagnosed, and accepted for the Android MVP. Temporary logging showed the player still reporting `playing=true` when the emulator's audio driver failed, but didn't catch the case where the player itself stopped sending audio
 - [x] Queue: the blue card's play button showed a play icon and did nothing while its episode was current. It now matches the mini player and toggles play and pause
 - [ ] Android: confirm by ear on a real phone that a notification only dips the episode's volume for about a second
-- [ ] `usePlaybackEvents` still subscribes to the whole player store, so `RootNavigator` re-renders every second during playback. Harmless for now because screens are shielded, but it's wasted work
+- [x] `usePlaybackEvents` still subscribes to the whole player store, so `RootNavigator` re-renders every second during playback. Done: it now reads the player store through selectors
 - [ ] Check whether one trailer in two podcasts' feeds counts as a single episode: the mini player once listed "Introducing: Curse of Miss America" under Betrayal Season 6 while the queue listed it under American Homicide. Not confirmed
 - [ ] EpisodeDetail's Play button on a paused episode with no audio loaded opens FullPlayer paused, so it takes a second tap. FullPlayer always passes `startIfUnloaded = false`, which is meant for the mini player. The caller or route should say whether to start
-- [ ] `handleEnd` finds the finished item by `currentIndex` rather than by episode. If an episode ends just after the user taps another one, the tapped item gets removed and the finished one stays queued, and auto-advance is skipped too. Find it by `freshEpisode.id`
+- [x] `handleEnd` finds the finished item by `currentIndex` rather than by episode. If an episode ends just after the user taps another one, the tapped item gets removed and the finished one stays queued, and auto-advance is skipped too. Fixed in the release-readiness PR: `AudioPlayerService` passes the finished episode's id to the end callback, and `playQueueItem` re-reads the queue after its await
+- [ ] Same race in `handleProgress`: a progress event from the old player that lands after the player store switched to the tapped episode would save the old episode's position under the new episode's id. Not seen yet. Fix the same way (have the service pass the episode id with each progress event)
 - [ ] Share the restore logic: `restoreLastEpisode`, `showQueueCurrentPaused` and `removeQueueItem`'s paused branch repeat load-position-then-`showPaused`, and only `restoreLastEpisode` prefers the subscribed `podcastStore` copy, so the other two can put a podcast with no episodes in the player
 - [ ] Android volume workaround reads `player.volume` on every status event, a synchronous native call about once a second. The two resets also live in different places. A proper fix would patch expo-audio's `previousVolume` handling with patch-package
 - [ ] Retry gaps: `removeQueueItem` and `stopCurrentAndPlayNext` don't reset `playbackRetryCount`, so the next episode can get fewer retries. Removing an episode during the 1-second retry wait also shows the next one paused, because `isPlaying` is false during the wait
@@ -488,7 +535,7 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 - [x] Re-check notification permission on open and when the app returns to the foreground
 - [x] Fix toggle contrast and screen reader labels in SettingToggleRow
 - [x] Verify notification delivery on Android (Pixel Fold API 36 emulator)
-- [ ] Decide if new episode alerts need a server for timely delivery
+- [ ] Decide if new episode alerts need a server for timely delivery (moved to Phase 2)
 
 ## Phase 9: Authentication (If Required)
 
@@ -520,16 +567,16 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 ### 10.1 UI/UX Improvements
 
 - [x] Reference the `/Claude.md` file before starting on these steps
-- [ ] Address and remove any `// TO-DO` comments in the files — **2 left on purpose**, both the Settings legal URLs (`SettingsViewModel.ts:107,119`), tracked in 13.3 until real URLs exist
+- [x] Address and remove any `// TO-DO` comments in the files — the legal URLs are real now (`LegalViewModel.ts`). **1 left on purpose**: `AppInfoViewModel.ts` (add release notes once the app is on the App Store)
 - [x] Add loading states for all async operations, including skeletons for loading UI
 - [x] Add error states and error messages
 - [x] Add empty states for lists
 - [x] Add pull-to-refresh on appropriate screens
-- [ ] Add dark mode and ensure the app observes the user's preferences in the device settings — **separate PR**, about 100 files
-- [ ] Ensure responsive design for different screen sizes — **separate PR**, needs manual clipping checks
+- [x] Add dark mode and ensure the app observes the user's preferences in the device settings (follows the phone by default; Settings toggle overrides it. Gap moved to Phase 2: the toggle can't go back to "follow phone")
+- [ ] Ensure responsive design for different screen sizes — **separate PR**, needs manual clipping checks (iPhone-only for v1, `supportsTablet: false`; tablet layouts are in 10.5)
 - [ ] Add device testing to automate the manual checks (wants to learn Playwright; check first, since Playwright drives web browsers, not native React Native apps)
   - [x] Maestro end-to-end flows on an iOS simulator in CI (`.maestro/`, `.github/workflows/e2e.yml`), finding every control by its VoiceOver name
-  - [ ] Apple's accessibility audit (`performAccessibilityAudit()` in an XCUITest target added by a config plugin) for contrast, Dynamic Type and clipped text
+  - [ ] Apple's accessibility audit (`performAccessibilityAudit()` in an XCUITest target added by a config plugin) for contrast, Dynamic Type and clipped text — **in progress in draft PR 62**
   - [ ] Check with VoiceOver on a device that the buttons inside cards (episode play/add, mini player play/pause, queue play/drag, Discover subscribe) can each be focused; if not, add `accessibilityActions` to the card. Add a swipe-free way to remove a queue item either way
   - [ ] Hide decorative Ionicons from accessibility so button names don't start with a glyph
 - [x] Remove the FullPlayer "Add to Queue" button
@@ -575,9 +622,9 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 ### 10.6 Security
 
-- [ ] Move .env values to GitHub secrets
-- [ ] Update and add any needed CI checks
-- [ ] Create a script and action to build Testflight builds
+- [x] Move .env values to GitHub secrets (Cognito + sync API values are GitHub secrets and EAS env vars; Firebase values removed)
+- [x] Update and add any needed CI checks (`.github/workflows/ci.yml`: tsc, lint, import cycles and Jest for the app; tsc and Jest for `backend/`)
+- [ ] Create a script and action to build Testflight builds (Phase 2, with Google Play later: build by hand with `eas build` for now)
 - [ ] Create README.md
 - [ ] Update Claude.md
 
@@ -587,14 +634,14 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 - [ ] Move the episode cache out of AsyncStorage before the Android release (Android 2 MB read limit; iOS has no such limit, so it doesn't block the App Store)
 - [x] add and configure an eas.json
-- [ ] add the Cognito + sync API values to EAS (`eas env:set`, production and preview): `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL`
+- [x] add the Cognito + sync API values to EAS (`eas env:set`, production and preview): `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL`
 - [ ] get a paid Apple Development account with Bespoke Bits using the <kayla@bespokebits.dev> email
 - [x] get a real bundle ID and update the app.json (`dev.bespokebits.kpod`; still needs registering in the Apple Developer account)
 - [ ] test notifications on physical iPhone once I have a paid Apple Developer account with Bespoke Bits
 - [x] add Maestro automation testing
-- [ ] create CI workflow to run tests in the pipeline
-- [ ] create code review workflow that runs on every opened PR
-- [ ] move .env to GitHub Secrets
+- [x] create CI workflow to run tests in the pipeline (`ci.yml`, release-readiness PR)
+- [ ] create code review workflow that runs on every opened PR (Phase 2)
+- [x] move .env to GitHub Secrets
 
 ### MVP for App Store release
 
@@ -604,16 +651,16 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 
 ### AWS launch steps (Kayla, on the laptop)
 
-- [ ] install the AWS CLI and sign in (`aws configure sso` or an IAM user's keys), then `aws sts get-caller-identity` to check
-- [ ] `cd backend && pnpm install && pnpm cdk bootstrap` (once per account + region), then `pnpm cdk deploy`
-- [ ] copy the three outputs into `.env` (see `.env.example`) and into EAS env vars
+- [x] install the AWS CLI and sign in (`aws configure sso` or an IAM user's keys), then `aws sts get-caller-identity` to check
+- [x] `cd backend && pnpm install && pnpm cdk bootstrap` (once per account + region), then `pnpm cdk deploy`
+- [x] copy the three outputs into `.env` (see `.env.example`) and into EAS env vars
 - [ ] delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter in the AWS console, once deploy works
 - [ ] set an AWS Budget alert (for example $5/month) in the Billing console
-- [ ] make the e2e test user: `backend/scripts/create-test-user.sh <UserPoolId> <email> <password>`; update the `E2E_TEST_*` GitHub secrets; add `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL` secrets; delete the six `EXPO_PUBLIC_FIREBASE_*` secrets
-- [ ] `pnpm prebuild:clean`, then test on a phone: sign up (code email arrives), sign in, subscribe, sign in on a second phone or simulator and see it sync, forgot password, delete account
+- [x] make the e2e test user: `backend/scripts/create-test-user.sh <UserPoolId> <email> <password>`; update the `E2E_TEST_*` GitHub secrets; add `EXPO_PUBLIC_COGNITO_USER_POOL_ID`, `EXPO_PUBLIC_COGNITO_CLIENT_ID`, `EXPO_PUBLIC_SYNC_API_URL` secrets; delete the six `EXPO_PUBLIC_FIREBASE_*` secrets
+- [ ] `pnpm prebuild:clean`, then test on a phone (passed on the simulator 2026-12-26; a real iPhone is in the release checklist): sign up (code email arrives), sign in, subscribe, sign in on a second phone or simulator and see it sync, forgot password, delete account
 - [ ] make the App Review demo account the same way as the test user, and enter it in App Store Connect
-- [ ] App Store privacy label: add "Other User Content" (linked, app functionality); email and user ID stay
-- [ ] later: move Cognito email to Amazon SES before 50 sign-up/reset emails a day; playback positions now sync (PR after #58)
+- [x] App Store privacy label: add "Other User Content" (linked, app functionality); email and user ID stay. The privacy manifest in `app.json` now lists these plus Product Interaction (listening history and playback positions). Entering the same answers in App Store Connect is in the release checklist
+- [ ] later: move Cognito email to Amazon SES before 50 sign-up/reset emails a day (moved to Phase 2). Playback positions sync since PR 59
 - [x] add a real privacy policy URL (`docs/privacy.md`; goes live once GitHub Pages is on)
 
 ### 11.1 Functional Testing
@@ -628,8 +675,8 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 ### 11.2 Screen/View Component Tests (Deferred)
 
 - [ ] Reference the `/Claude.md` file before starting on these steps
-- [ ] Add/update Jest tests for Screen components — **13 of 17 screens covered**; missing: LoginScreen, SignUpScreen, ForgotPasswordScreen, ChangePasswordScreen
-- [ ] Add/update Jest tests for View components — **13 of 17**; the same four auth views are the gap
+- [ ] Add/update Jest tests for Screen components — the auth screens are the gap: LoginScreen, SignUpScreen, ConfirmSignUpScreen, ForgotPasswordScreen, ChangePasswordScreen (their ViewModels are tested)
+- [ ] Add/update Jest tests for View components — SignUp, ConfirmSignUp, ForgotPassword and ChangePassword views are the gap (LoginView is tested)
 - [ ] Address and remove any `// TO-DO` comments in the test files — **1 left**: `FullPlayerViewModel.test.ts:10` (update for the PlaybackController architecture)
 
 ### 11.3 Edge Cases
@@ -654,11 +701,11 @@ Note: EpisodeDetailScreen is now tracked separately in section 6.7
 ### 12.1 App Configuration
 
 - [ ] Reference the `/Claude.md` file before starting on these steps
-- [ ] Configure app.json with proper app name, icon, splash screen
-- [ ] Create app icon in required sizes
-- [ ] Create splash screen
-- [ ] Set up deep linking (for sharing podcasts)
-- [ ] Configure app permissions properly
+- [x] Configure app.json with proper app name, icon, splash screen
+- [x] Create app icon in required sizes (one 1024px `assets/icon.png`; Expo makes the other sizes. Source in `assets/icon-source/`)
+- [x] Create splash screen (plus the animated JS splash from PR 61)
+- [ ] Set up deep linking (for sharing podcasts) (moved to Phase 2)
+- [x] Configure app permissions properly (microphone permission removed; background audio only)
 
 ### 12.2 Build & Submit
 
@@ -701,7 +748,7 @@ Secrets posture verified clean: `.env` holds only client-side Firebase config, i
 - [x] Add a fetch timeout to `RSSService` (a hung feed currently stalls refresh indefinitely) — done via `fetchWithTimeout()` in `src/utils/`, applied to RSSService ×1 and DiscoveryService ×4
 - [x] ~~PodcastDetail archived-episodes navigation~~ — shipped as the **Completed** screen (per-podcast, sourced from listening history, with add-to-queue and share)
 - [x] ~~App version~~ — `getAppVersion()` now reads `expo-constants`
-- [ ] Settings legal URLs still point at `example.com` placeholders. **Required before App Store submission** (a reachable privacy policy URL is mandatory)
+- [x] Settings legal URLs still point at `example.com` placeholders. Done: they open the GitHub Pages site (`LegalViewModel.ts`). Check the site is live (release checklist)
 
 ### 13.4 Architecture Follow-ups (2026-10)
 
@@ -719,6 +766,29 @@ Carried over from the subagent architecture review. Both are structural, not cle
 - [ ] Discover-subscribed podcasts: `episode.podcastId` = hash-of-rssUrl while `podcast.id` = iTunes ID. Nothing reads `episode.podcastId` today, but per-podcast settings, notification toggles and smart playlists would all key off exactly that field
 
 ---
+
+## Phase 2: After the first release
+
+Gathered 2026-12-27. None of these block TestFlight or the App Store.
+
+- [ ] Video podcasts with video playback controls, keeping progress like audio (being planned in its own thread)
+- [ ] Android release: the Android items in 4.3, moving the episode cache out of AsyncStorage (Phase 11), and a Google Play listing
+- [ ] Tablet layouts (10.5), then turn on `supportsTablet`
+- [ ] Offline downloads (10.4), after the denormalized `Podcast` fix (13.4)
+- [ ] Performance: Zustand selectors for the remaining hot consumers (13.4) and the items in 10.3
+- [ ] Animations and haptics (10.2)
+- [ ] Move Cognito email to Amazon SES before reaching 50 sign-up/reset emails a day
+- [ ] Maybe: passwordless email-code sign-in (needs the Cognito Essentials plan, SES and reworked auth screens)
+- [ ] Dark mode: let the Settings toggle go back to "follow phone" (today only Reset All Settings does)
+- [ ] Deep linking for sharing podcasts and episodes
+- [ ] Decide if new-episode alerts need a server for timely delivery
+- [ ] Smoother drag auto-scroll in the queue (`react-native-sortables`)
+- [ ] An automated code review workflow on pull requests
+- [ ] Deployment workflows (EAS Workflows or GitHub Actions) instead of building by hand: build and submit to TestFlight first, then to the Google Play store once Android ships
+  - Start a release from a button (manual run) or a version tag, not on every merge
+  - Version tags use semantic versioning, `vMAJOR.MINOR.PATCH` (for example `v1.0.0`, `v1.0.1` for a bug fix, `v1.1.0` for a new feature). The tag should match `expo.version` in `app.json`, the version people see in the App Store; build numbers stay separate and EAS keeps counting them up (`appVersionSource: remote`, `autoIncrement`)
+- [ ] Remove the jsdom overrides in `pnpm-workspace.yaml` once `jest-environment-jsdom` depends on jsdom 27+
+- [ ] Report the Android duck-volume ratchet upstream (4.3)
 
 ## Simplified MVVM Architecture Overview (with Presenter Pattern)
 

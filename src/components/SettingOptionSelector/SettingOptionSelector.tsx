@@ -6,6 +6,12 @@ import { useThemedStyles } from '../../hooks';
 export interface SettingOption<T extends number> {
   value: T;
   label: string;
+  /**
+   * What VoiceOver/TalkBack reads, when the visible label isn't something a
+   * screen reader can say well ("0.75x" is read as "zero point seven five
+   * ex"). Defaults to `label`.
+   */
+  accessibilityLabel?: string;
 }
 
 interface SettingOptionSelectorProps<T extends number> {
@@ -49,6 +55,10 @@ export const SettingOptionSelector = <T extends number>({
               selectedValue === option.value && styles.optionButtonSelected,
             ]}
             onPress={() => onSelect(option.value)}
+            accessibilityRole='button'
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            // The choice is otherwise shown only by color
+            accessibilityState={{ selected: selectedValue === option.value }}
           >
             <Text
               style={[

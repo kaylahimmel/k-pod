@@ -9,6 +9,7 @@
     "prebuild:clean": "pnpm install && ([ -x android/gradlew ] && android/gradlew --stop -p android || true) && expo prebuild --clean",
     "test": "jest --coverage",
     "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit",
     "lint": "npx expo lint",
     "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src",
     "e2e": "maestro test .maestro"

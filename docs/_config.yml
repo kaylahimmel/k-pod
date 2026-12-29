@@ -1,9 +1,23 @@
-# GitHub Pages site for K-Pod's public pages (privacy policy, terms, support).
+# GitHub Pages site for K-Pod: the home page plus the privacy policy, terms and
+# support pages the App Store links to.
 # Turn it on in the repo's Settings > Pages: "Deploy from a branch", main, /docs.
-# The App Store needs the privacy policy and support pages at public URLs.
+# The app's Settings > Legal screen opens these addresses (LegalViewModel.ts),
+# so keep the /privacy/, /terms/ and /support/ permalinks.
+# The look matches influxreader.com, Bespoke Bits' other app site
+# (bespokebits/bespoke-bits-web, apps/influx), on purpose.
 title: K-Pod
-description: A podcast player by Bespoke Bits
-theme: jekyll-theme-minimal
-# Shown on every page as the way to reach us. Set before publishing.
-contact_email: REPLACE_WITH_SUPPORT_EMAIL
+description: A simple, private podcast player for iPhone, by Bespoke Bits.
+url: https://kaylahimmel.github.io
+baseurl: /k-pod
+# Shown on every page as the way to reach us. Create this address (or change
+# it here) before the App Store review: Apple checks the support page works.
+contact_email: kpod-feedback@bespokebits.dev
 company: Bespoke Bits LLC
+github: https://github.com/kaylahimmel/k-pod
+defaults:
+  - scope:
+      path: ''
+    values:
+      layout: default
+exclude:
+  - README.md

@@ -44,3 +44,6 @@ coverage/
 # misc
 /src/screens/Template
 /docs/private/*
+
+# Accessibility audit (made by xcodegen in CI)
+accessibility-audit/*.xcodeproj

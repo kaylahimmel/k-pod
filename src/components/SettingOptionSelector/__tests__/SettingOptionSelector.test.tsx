@@ -113,4 +113,28 @@ describe('SettingOptionSelector', () => {
     expect(getByText('10s')).toHaveStyle({ color: LIGHT_COLORS.onPrimary });
     expect(getByText('15s')).toHaveStyle({ color: LIGHT_COLORS.textPrimary });
   });
+
+  it('names each option for screen readers and marks the selected one', () => {
+    const { getByRole } = render(
+      <SettingOptionSelector
+        label='Playback Speed'
+        options={[
+          {
+            value: 0.75,
+            label: '0.75x',
+            accessibilityLabel: '0.75 times speed',
+          },
+          { value: 10, label: '10s' },
+        ]}
+        selectedValue={0.75}
+        onSelect={mockOnSelect}
+      />,
+    );
+
+    // The spoken label replaces "0.75x"; without one, the visible label is used
+    expect(
+      getByRole('button', { name: '0.75 times speed', selected: true }),
+    ).toBeTruthy();
+    expect(getByRole('button', { name: '10s', selected: false })).toBeTruthy();
+  });
 });

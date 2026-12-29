@@ -1,11 +1,11 @@
 ---
-title: K-Pod Privacy Policy
+title: Privacy Policy
 permalink: /privacy/
 ---
 
 # Privacy Policy
 
-_Last updated: December 24, 2026_
+_Last updated: December 29, 2026_
 
 K-Pod is made by {{ site.company }} ("we"). This policy explains what happens
 to your information when you use the K-Pod app.
@@ -98,11 +98,22 @@ New-episode alerts are created on your phone by K-Pod itself, after it checks
 your subscriptions in the background. No notification server is involved, and
 you can turn alerts off in the app or in iOS Settings.
 
+## Your age
+
+We never ask for your birthday. In places where the law requires apps to check
+age (for example Texas, and California from 2027), K-Pod asks Apple for your
+**age range** instead, such as "18 or over" or "13 to 17". Apple asks you, or
+the parent who manages your Apple Account, before sharing it, and Apple never
+gives us a birth date. K-Pod uses the age range on your phone, only to check
+that you're old enough to use the app. It isn't sent to our servers or stored
+with your account.
+
 ## Children
 
 K-Pod isn't directed at children under 13, and we don't knowingly create
-accounts for them. If you believe a child has made an account, contact us and
-we'll delete it.
+accounts for them. If Apple tells K-Pod that you're under 13, the app won't let
+you in. If you believe a child has made an account, contact us and we'll delete
+it.
 
 ## Changes
 

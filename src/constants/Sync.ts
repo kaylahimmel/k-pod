@@ -23,6 +23,12 @@ export const SYNC_PULL_MIN_INTERVAL_MS = 60_000;
  */
 export const SYNC_POSITIONS_MIN_INTERVAL_MS = 60_000;
 
+/**
+ * Signing out uploads pending changes first, but waits at most this long, so
+ * a slow or missing connection doesn't leave the Sign Out button hanging
+ */
+export const SIGN_OUT_UPLOAD_TIMEOUT_MS = 5_000;
+
 /** The phone and the cloud keep the most recently saved positions, up to this many. */
 export const PLAYBACK_POSITION_LIMIT = 500;
 

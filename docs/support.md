@@ -1,5 +1,5 @@
 ---
-title: K-Pod Support
+title: Support
 permalink: /support/
 ---
 
