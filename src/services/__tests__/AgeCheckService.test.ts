@@ -101,4 +101,48 @@ describe('checkAge', () => {
     await expect(checkAge()).resolves.toBe('allowed');
     expect(mockRequest).not.toHaveBeenCalled();
   });
+
+  describe('when iOS never answers', () => {
+    const never = new Promise(() => {});
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    // The simulator does this without an Apple Account: the call neither
+    // resolves nor rejects, which left the app on its loading spinner
+    it('should let the person in after a short wait', async () => {
+      mockFeatures.mockReturnValue(never);
+
+      const result = checkAge();
+      await jest.advanceTimersByTimeAsync(3000);
+
+      await expect(result).resolves.toBe('allowed');
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it('should cover the older question with the same wait', async () => {
+      mockFeatures.mockResolvedValue(null);
+      mockEligible.mockReturnValue(never);
+
+      const result = checkAge();
+      await jest.advanceTimersByTimeAsync(3000);
+
+      await expect(result).resolves.toBe('allowed');
+    });
+
+    it("should not hurry a person reading Apple's prompt", async () => {
+      let answer: (range: object) => void = () => {};
+      mockRequest.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      const result = checkAge();
+      await jest.advanceTimersByTimeAsync(60000);
+      answer({ lowerBound: null, upperBound: 12 });
+
+      await expect(result).resolves.toBe('underAge');
+    });
+  });
 });

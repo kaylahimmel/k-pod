@@ -23,6 +23,14 @@ const ADULT_AGE = 18;
  */
 export type AgeCheckResult = 'allowed' | 'underAge' | 'declined';
 
+/**
+ * How long to wait for iOS to say whether the check applies. The answer needs
+ * no input from the person, so it's normally instant, but iOS can also never
+ * answer at all (seen on simulators), and the app shows only a spinner until
+ * the check finishes
+ */
+const REQUIREMENT_TIMEOUT_MS = 3000;
+
 const USER_DECLINED_CODE = 'ERR_AGE_RANGE_USER_DECLINED';
 
 /**
@@ -36,7 +44,7 @@ const USER_DECLINED_CODE = 'ERR_AGE_RANGE_USER_DECLINED';
  * check needs those newer versions anyway, and prompting everyone would ask
  * adults in places with no such law for their age
  */
-const isAgeCheckRequired = async (): Promise<boolean> => {
+const askIfAgeCheckRequired = async (): Promise<boolean> => {
   try {
     const features = await getRequiredRegulatoryFeaturesAsync();
     if (features) {
@@ -49,6 +57,22 @@ const isAgeCheckRequired = async (): Promise<boolean> => {
     return (await isEligibleForAgeFeaturesAsync()) === true;
   } catch {
     return false;
+  }
+};
+
+/**
+ * The question above with a time limit. No answer in time counts as unknown,
+ * so it's treated as "not required", and the next launch asks again
+ */
+const isAgeCheckRequired = async (): Promise<boolean> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeLimit = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), REQUIREMENT_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([askIfAgeCheckRequired(), timeLimit]);
+  } finally {
+    clearTimeout(timer);
   }
 };
 
@@ -72,7 +96,8 @@ export const checkAge = async (): Promise<AgeCheckResult> => {
 
   try {
     // Two gates give three possible ranges: under 13, 13 to 17, 18 and over.
-    // iOS remembers the answer, so later launches don't ask again
+    // iOS remembers the answer, so later launches don't ask again.
+    // No time limit here: this waits for a person to read Apple's prompt
     const { lowerBound, upperBound } = await requestAgeRangeAsync({
       threshold1: MINIMUM_AGE,
       threshold2: ADULT_AGE,
