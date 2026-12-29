@@ -7,7 +7,9 @@ Added 2026-12-27 with the release-readiness PR. Work top to bottom: each group n
 ### Any time (no need to wait for the PR)
 
 - [ ] Check the legal pages load: <https://kaylahimmel.github.io/k-pod/privacy/> and <https://kaylahimmel.github.io/k-pod/support/>. If they don't, turn on GitHub Pages (repo Settings > Pages > branch `main`, folder `/docs`). Settings > Legal in the app and the App Store listing both link here
-- [ ] AWS console: delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter
+- [ ] Create the support address `kpod-feedback@bespokebits.dev` (or change `contact_email` in `docs/_config.yml`). Every legal page and the support page show it
+- [ ] Once the K-Pod site is live, merge the Bespoke Bits homepage's K-Pod section (bespokebits/bespoke-bits-web PR 75), which links to it
+- [ ] AWS console: delete the old hand-made DynamoDB table and the `/kpod/hello` SSM parameter (step-by-step: the "K-Pod launch cleanup steps" doc)
 - [ ] AWS Billing console: set a Budget alert (for example $5/month)
 - [ ] Firebase console: archive or delete the old Firebase project
 - [ ] After the PR merges: check the new **CI** check is green on `main` (Actions tab). Optional: make it a required check for merging (Settings > Branches)
