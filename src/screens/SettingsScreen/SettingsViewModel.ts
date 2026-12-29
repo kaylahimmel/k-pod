@@ -1,10 +1,19 @@
 import { useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
-import { useIsDarkMode, useSettingsStore, useToast } from '../../hooks';
+import {
+  stopPlaybackForSignOut,
+  useIsDarkMode,
+  useSettingsStore,
+  useToast,
+} from '../../hooks';
 import { podcastStore } from '../../stores';
 import { authStore } from '../../stores/authStore';
 import { historyStore } from '../../stores/historyStore';
-import { AuthService, unregisterBackgroundRefresh } from '../../services';
+import {
+  AuthService,
+  CloudSyncService,
+  unregisterBackgroundRefresh,
+} from '../../services';
 import { ACCOUNTS_ENABLED } from '../../config/features';
 import { formatAccount, getListeningStats } from './SettingsPresenter';
 import { SettingsViewModelReturn } from './Settings.types';
@@ -74,7 +83,11 @@ export const useSettingsViewModel = (): SettingsViewModelReturn => {
 
   /**
    * Signs out after a confirmation. RootNavigator's onAuthStateChanged
-   * listener updates authStore, which switches the app to the sign-in screens
+   * listener updates authStore, which switches the app to the sign-in screens.
+   *
+   * The order matters: stop playback first, so its final position is saved
+   * and nothing keeps writing positions behind the sign-in screen; then
+   * upload, while the sign-in token still works; then sign out
    */
   const handleSignOutPress = useCallback(() => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -83,6 +96,8 @@ export const useSettingsViewModel = (): SettingsViewModelReturn => {
         text: 'Sign Out',
         style: 'destructive',
         onPress: async () => {
+          await stopPlaybackForSignOut();
+          await CloudSyncService.uploadBeforeSignOut();
           await AuthService.signOut();
         },
       },

@@ -1,5 +1,5 @@
 import { useEffect, useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState, AppStateStatus } from 'react-native';
 import { usePlayerStore } from './usePlayerStore';
 import { useQueueStore } from './useQueueStore';
 import { useSettingsStore } from './useSettingsStore';
@@ -285,6 +285,33 @@ async function saveAndStopCurrent(): Promise<void> {
 }
 
 /**
+ * Saves the loaded episode's current spot now, instead of waiting for the
+ * next 10-second save. Skips an episode shown after a restart that hasn't
+ * loaded yet, and an unchanged spot: either would only refresh the save
+ * time, which could make this phone's older spot beat another phone's newer
+ * one in sync
+ */
+function saveCurrentPositionNow(position: number): void {
+  const { currentEpisode } = playerStore.getState();
+  if (!currentEpisode || isAwaitingLoad() || isLoadingEpisode) return;
+  if (position <= 0 || position === lastSavedPosition) return;
+  lastSavedPosition = position;
+  StorageService.savePlaybackPosition(currentEpisode.id, position);
+}
+
+/**
+ * Saves where the person is, releases the audio and empties the player, for
+ * sign-out and account deletion. Without it the episode kept playing behind
+ * the sign-in screen, still saving positions with cloud sync switched off, and
+ * the next person to sign in on the phone inherited the old player
+ */
+export async function stopPlaybackForSignOut(): Promise<void> {
+  cancelInFlightLoad();
+  await saveAndStopCurrent();
+  clearPlayer();
+}
+
+/**
  * Loads the episode again after a short wait. Cancels whatever load the failed
  * player was part of, and does nothing if the user moves on during the wait,
  * since anything that starts or removes an episode changes loadGeneration.
@@ -370,6 +397,26 @@ export const usePlaybackEvents = () => {
       }
     },
     [setPosition, setDuration],
+  );
+
+  /**
+   * Play/pause changes reported by the player. Pausing from the lock screen,
+   * Control Center, headphones or a phone call never reaches togglePlayPause,
+   * so without this the spot waited up to 10 seconds to be saved (lost if the
+   * app was swiped away meanwhile) and the play button kept showing pause.
+   * A pause from the app's own button has already set isPlaying to false by
+   * the time this arrives, so it's left to togglePlayPause, which may clear
+   * the spot of a finished episode that this would otherwise save again
+   */
+  const handlePlayingChange = useCallback(
+    (nowPlaying: boolean, position: number) => {
+      if (isLoadingEpisode) return;
+      const { isPlaying } = playerStore.getState();
+      if (nowPlaying === isPlaying) return;
+      setIsPlaying(nowPlaying);
+      if (!nowPlaying) saveCurrentPositionNow(position);
+    },
+    [setIsPlaying],
   );
 
   /**
@@ -542,20 +589,38 @@ export const usePlaybackEvents = () => {
   }, []);
 
   /**
+   * Save the spot the moment the app leaves the screen. Swiping the app away
+   * kills it with no warning, and iOS only lets you do that from the app
+   * switcher, which sends 'inactive' first; Android sends 'background'
+   */
+  useEffect(() => {
+    const subscription = AppState.addEventListener(
+      'change',
+      (state: AppStateStatus) => {
+        if (state === 'active') return;
+        saveCurrentPositionNow(playerStore.getState().position);
+      },
+    );
+    return () => subscription.remove();
+  }, []);
+
+  /**
    * Register AudioPlayerService callbacks (single owner: the app root)
    */
   useEffect(() => {
     AudioPlayerService.setOnProgress(handleProgress);
     AudioPlayerService.setOnEnd(handleEnd);
     AudioPlayerService.setOnError(handleError);
+    AudioPlayerService.setOnPlayingChange(handlePlayingChange);
 
     return () => {
       // Clean up callbacks on unmount
       AudioPlayerService.setOnProgress(null);
       AudioPlayerService.setOnEnd(null);
       AudioPlayerService.setOnError(null);
+      AudioPlayerService.setOnPlayingChange(null);
     };
-  }, [handleProgress, handleEnd, handleError]);
+  }, [handleProgress, handleEnd, handleError, handlePlayingChange]);
 };
 
 /**

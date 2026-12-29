@@ -11,6 +11,7 @@ import {
   PlaybackStatus,
   OnEndCallback,
   OnErrorCallback,
+  OnPlayingChangeCallback,
   OnProgressCallback,
   ServiceResult,
   Episode,
@@ -46,6 +47,11 @@ const REPLAY_THRESHOLD_SECONDS = 0.5;
 let onProgressCallback: OnProgressCallback | null = null;
 let onEndCallback: OnEndCallback | null = null;
 let onErrorCallback: OnErrorCallback | null = null;
+let onPlayingChangeCallback: OnPlayingChangeCallback | null = null;
+
+// Whether the current player last reported playing, so a change can be
+// announced once. null until the new player's first status event
+let lastReportedPlaying: boolean | null = null;
 
 // ============================================
 // HELPER FUNCTIONS
@@ -131,6 +137,20 @@ function handlePlaybackStatusUpdate(status: StatusWithError): void {
     }
   }
 
+  // Announce play/pause changes, including ones made outside the app (lock
+  // screen, Control Center, headphones, a phone call), which never go
+  // through the app's own pause button. iOS reports playing: false while
+  // buffering too, so buffering counts as still playing. A finished episode
+  // is left to the end callback
+  const isPlayingNow = Boolean(status.playing || status.isBuffering);
+  if (!status.didJustFinish && isPlayingNow !== lastReportedPlaying) {
+    const isFirstReport = lastReportedPlaying === null;
+    lastReportedPlaying = isPlayingNow;
+    if (!isFirstReport) {
+      onPlayingChangeCallback?.(isPlayingNow, status.currentTime);
+    }
+  }
+
   // Check if playback finished (never dropped, even for stale updates)
   // The status subscription is removed when a player is unloaded, so this
   // event always belongs to the player for currentEpisodeId
@@ -145,6 +165,7 @@ function handlePlaybackStatusUpdate(status: StatusWithError): void {
 function unloadCurrentPlayer(): void {
   pendingSeekTarget = null;
   seekSettleFloor = null;
+  lastReportedPlaying = null;
   if (statusSubscription) {
     statusSubscription.remove();
     statusSubscription = null;
@@ -447,6 +468,15 @@ function setOnEnd(callback: OnEndCallback | null): void {
 }
 
 /**
+ * Set callback for play/pause changes the player reports, with the position
+ * at that moment. Not called for the new player's first status event, nor
+ * when an episode finishes (setOnEnd covers that)
+ */
+function setOnPlayingChange(callback: OnPlayingChangeCallback | null): void {
+  onPlayingChangeCallback = callback;
+}
+
+/**
  * Set callback for playback errors
  * Fires on load failures; expo-audio does not emit status-level errors
  */
@@ -466,6 +496,7 @@ async function cleanup(): Promise<void> {
   onProgressCallback = null;
   onEndCallback = null;
   onErrorCallback = null;
+  onPlayingChangeCallback = null;
 }
 
 // ============================================
@@ -491,6 +522,7 @@ export const AudioPlayerService = {
   setOnProgress,
   setOnEnd,
   setOnError,
+  setOnPlayingChange,
 
   // Cleanup
   cleanup,

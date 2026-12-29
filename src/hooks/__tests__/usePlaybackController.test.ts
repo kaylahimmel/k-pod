@@ -1,7 +1,8 @@
-import { Alert } from 'react-native';
+import { Alert, AppState, AppStateStatus } from 'react-native';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import {
   restoreLastEpisode,
+  stopPlaybackForSignOut,
   usePlaybackActions,
   usePlaybackController,
   usePlaybackEvents,
@@ -1008,6 +1009,107 @@ describe('usePlaybackController', () => {
     });
   });
 
+  describe('Saving before the app can be swiped away', () => {
+    let onPlayingChange: ((playing: boolean, position: number) => void) | null;
+    let onAppStateChange: ((state: AppStateStatus) => void) | null;
+    let save: jest.SpyInstance;
+
+    // Loads and starts an episode, so it counts as loaded (not restored)
+    const startPlaying = async () => {
+      const { result } = renderHook(() => usePlaybackController());
+      await act(async () => {
+        await result.current.playEpisode(mockEpisode, mockPodcast);
+      });
+      save.mockClear();
+    };
+
+    beforeEach(() => {
+      onPlayingChange = null;
+      onAppStateChange = null;
+      (AudioPlayerService.setOnPlayingChange as jest.Mock).mockImplementation(
+        (callback) => {
+          onPlayingChange = callback;
+        },
+      );
+      jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation((_event, handler) => {
+          onAppStateChange = handler as (state: AppStateStatus) => void;
+          return { remove: jest.fn() } as unknown as ReturnType<
+            typeof AppState.addEventListener
+          >;
+        });
+      save = jest
+        .spyOn(StorageService, 'savePlaybackPosition')
+        .mockResolvedValue();
+      renderHook(() => usePlaybackEvents());
+    });
+
+    afterEach(() => {
+      save.mockRestore();
+      // Not restored: React Native's jest setup already made addEventListener
+      // a mock, and restoring a mock leaves it returning undefined
+    });
+
+    it('saves right away and shows paused when paused from the lock screen', async () => {
+      await startPlaying();
+
+      act(() => onPlayingChange?.(false, 611));
+
+      expect(save).toHaveBeenCalledWith('episode-1', 611);
+      expect(playerStore.getState().isPlaying).toBe(false);
+    });
+
+    it('shows playing again when resumed from the lock screen', async () => {
+      await startPlaying();
+      act(() => onPlayingChange?.(false, 612));
+
+      act(() => onPlayingChange?.(true, 612));
+
+      expect(playerStore.getState().isPlaying).toBe(true);
+    });
+
+    it("leaves a pause from the app's own button to togglePlayPause", async () => {
+      await startPlaying();
+      act(() => playerStore.getState().setIsPlaying(false));
+
+      act(() => onPlayingChange?.(false, 613));
+
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('saves the spot when the app leaves the screen', async () => {
+      await startPlaying();
+      act(() => playerStore.getState().setPosition(733));
+
+      act(() => onAppStateChange?.('inactive'));
+
+      expect(save).toHaveBeenCalledWith('episode-1', 733);
+    });
+
+    it('does not re-save an episode that was only restored, not loaded', async () => {
+      act(() => {
+        playerStore.getState().setCurrentEpisode(null);
+      });
+      const load = jest
+        .spyOn(StorageService, 'loadPlaybackPosition')
+        .mockResolvedValue(500);
+      queueStore.setState({
+        queue: [createMockQueueItem({ episode: mockEpisode2 })],
+        currentIndex: 0,
+      });
+      await act(async () => {
+        await restoreLastEpisode();
+      });
+
+      act(() => onAppStateChange?.('background'));
+
+      expect(playerStore.getState().position).toBe(500);
+      expect(save).not.toHaveBeenCalled();
+      load.mockRestore();
+    });
+  });
+
   describe('Restoring the last episode after a restart', () => {
     const restoredEpisode = createMockEpisode({
       id: 'restored-episode',
@@ -1370,6 +1472,46 @@ describe('usePlaybackController', () => {
       expect(AudioPlayerService.unload).toHaveBeenCalled();
       expect(queueStore.getState().queue).toEqual([]);
       expect(playerStore.getState().currentEpisode).toBeNull();
+    });
+  });
+
+  describe('Signing out', () => {
+    it('saves the position, releases the audio and empties the player', async () => {
+      const save = jest
+        .spyOn(StorageService, 'savePlaybackPosition')
+        .mockResolvedValue();
+      act(() => {
+        const player = playerStore.getState();
+        player.setCurrentEpisode(mockEpisode);
+        player.setCurrentPodcast(mockPodcast);
+        player.setIsPlaying(true);
+        player.setPosition(754);
+      });
+
+      await act(async () => {
+        await stopPlaybackForSignOut();
+      });
+
+      expect(AudioPlayerService.unload).toHaveBeenCalled();
+      expect(save).toHaveBeenCalledWith('episode-1', 754);
+      const player = playerStore.getState();
+      expect(player.currentEpisode).toBeNull();
+      expect(player.isPlaying).toBe(false);
+      expect(player.position).toBe(0);
+      save.mockRestore();
+    });
+
+    it('does nothing to positions when the player is empty', async () => {
+      const save = jest
+        .spyOn(StorageService, 'savePlaybackPosition')
+        .mockResolvedValue();
+
+      await act(async () => {
+        await stopPlaybackForSignOut();
+      });
+
+      expect(save).not.toHaveBeenCalled();
+      save.mockRestore();
     });
   });
 
