@@ -157,7 +157,11 @@ final class AccessibilityAuditTests: XCTestCase {
             screen: screen,
             type: Self.name(of: issue.auditType),
             summary: issue.compactDescription,
-            element: Self.describe(issue.element)
+            // Without an element, Apple's longer description is the only
+            // clue to what it found
+            element: issue.element == nil
+              ? "(no element) \(issue.detailedDescription)"
+              : Self.describe(issue.element)
           )
         )
         return true // recorded, so the audit carries on instead of failing here

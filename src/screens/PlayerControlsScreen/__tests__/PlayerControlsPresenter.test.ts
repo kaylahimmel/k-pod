@@ -7,9 +7,28 @@ import {
 describe('PlayerControlsPresenter', () => {
   it('should have expected speed options', () => {
     expect(SPEED_OPTIONS).toHaveLength(7);
-    expect(SPEED_OPTIONS[0]).toEqual({ value: 0.5, label: '0.5x' });
-    expect(SPEED_OPTIONS[2]).toEqual({ value: 1, label: '1x (Normal)' });
-    expect(SPEED_OPTIONS[6]).toEqual({ value: 2, label: '2x' });
+    expect(SPEED_OPTIONS[0]).toEqual({
+      value: 0.5,
+      label: '0.5x',
+      accessibilityLabel: '0.5 times speed',
+    });
+    expect(SPEED_OPTIONS[2]).toEqual({
+      value: 1,
+      label: '1x (Normal)',
+      accessibilityLabel: 'Normal speed',
+    });
+    expect(SPEED_OPTIONS[6]).toEqual({
+      value: 2,
+      label: '2x',
+      accessibilityLabel: '2 times speed',
+    });
+  });
+
+  it('gives every speed a spoken label without "x"', () => {
+    SPEED_OPTIONS.forEach((option) => {
+      expect(option.accessibilityLabel).toMatch(/speed$/);
+      expect(option.accessibilityLabel).not.toMatch(/\dx/);
+    });
   });
 
   it('should have expected skip forward options', () => {

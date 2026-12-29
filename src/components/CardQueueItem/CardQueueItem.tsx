@@ -135,9 +135,14 @@ export const CardQueueItem = ({
           </TouchableOpacity>
 
           {item.podcastArtworkUrl ? (
+            // Named so the text printed in cover art is reachable by
+            // VoiceOver (Apple's audit flags it otherwise)
             <Image
               source={{ uri: item.podcastArtworkUrl }}
               style={styles.queueItemArtwork}
+              accessible
+              accessibilityRole='image'
+              accessibilityLabel={`${item.podcastTitle} cover art`}
             />
           ) : (
             <View style={styles.queueItemArtwork}>

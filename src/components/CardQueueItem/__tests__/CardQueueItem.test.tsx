@@ -232,4 +232,21 @@ describe('CardQueueItem', () => {
       ).toBeDisabled();
     });
   });
+
+  it('names the cover art for screen readers', () => {
+    const { getByRole } = render(
+      <CardQueueItem
+        item={mockQueueItem}
+        drag={mockDrag}
+        isActive={false}
+        onRemove={mockOnRemove}
+        onPlay={mockOnPlay}
+        onPress={mockOnPress}
+      />,
+    );
+
+    expect(
+      getByRole('image', { name: `${mockQueueItem.podcastTitle} cover art` }),
+    ).toBeTruthy();
+  });
 });

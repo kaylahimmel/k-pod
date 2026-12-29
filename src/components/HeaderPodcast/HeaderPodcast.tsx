@@ -23,9 +23,15 @@ export const HeaderPodcast = ({
   return (
     <View style={styles.header}>
       <View style={styles.headerTop}>
+        {/* Cover art often has the show's name printed in it. Apple's audit
+            reads text in pictures and flags text VoiceOver can't reach, so
+            the image is an element with a name of its own */}
         <Image
           source={{ uri: podcast.artworkUrl }}
           style={styles.artwork}
+          accessible
+          accessibilityRole='image'
+          accessibilityLabel={`${podcast.title} cover art`}
           defaultSource={require('../../../assets/icon.png')}
         />
         <View style={styles.headerInfo}>
