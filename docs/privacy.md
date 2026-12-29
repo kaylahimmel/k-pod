@@ -1,5 +1,5 @@
 ---
-title: K-Pod Privacy Policy
+title: Privacy Policy
 permalink: /privacy/
 ---
 
