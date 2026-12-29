@@ -3,22 +3,46 @@
    sites look like one family; the plate wears K-Pod's icon gradient instead
    of Influx's paper. */
 
-/* Source Serif 4, served from here so that no visitor's address goes to a font
-   service. Licence: fonts/OFL.txt. Apple devices use New York instead. */
-@font-face {
-  font-family: 'Source Serif 4';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('fonts/source-serif-4.woff2') format('woff2');
+/* Colors. Every text pair meets WCAG 2.2 AA (4.5:1 for text, 3:1 for
+   control edges), in both themes; ratios are against --paper.
+   The theme follows the device until the header's toggle picks one, which
+   sets data-theme on <html> (see _layouts/default.html). */
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #242423; /* 15.5:1 */
+  --ink2: #656562; /* 5.9:1 */
+  --rule: #e3e3e1;
+  --wash: #f7f7f6;
+  /* K-Pod purple, from the app icon's gradient: 6.7:1 */
+  --accent: #6e34d8;
+  /* Text on an --accent fill: 6.7:1 */
+  --on-accent: #fff;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #272727;
+  --ink: #f2f1ef; /* 13.2:1 */
+  --ink2: #bdbbb8; /* 7.8:1 */
+  --rule: #434342;
+  --wash: #303030;
+  /* A lighter K-Pod purple for dark backgrounds: 7.4:1 */
+  --accent: #c4a8ff;
+  --on-accent: #272727;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #272727;
+    --ink: #f2f1ef;
+    --ink2: #bdbbb8;
+    --rule: #434342;
+    --wash: #303030;
+    --accent: #c4a8ff;
+    --on-accent: #272727;
+  }
 }
 :root {
-  color-scheme: light dark;
-  --paper: light-dark(#fff, #272727);
-  --ink: light-dark(#242423, #f2f1ef);
-  --ink2: light-dark(#656562, #bdbbb8);
-  --rule: light-dark(#e3e3e1, #434342);
-  --wash: light-dark(#f7f7f6, #303030);
   /* The app icon's gradient, pink to violet (assets/icon-source/icon-art.js),
      a shade deeper so white text on it passes WCAG AA (at least 4.5:1 at
      the lightest corner, #b23aa6) */
@@ -29,16 +53,14 @@
     #6e34d8 68%,
     #4527b8 100%
   );
-  --serif: 'New York', ui-serif, 'Source Serif 4', Charter, Georgia, serif;
+  /* The app's own type: Apple's system font (SF Pro), and each platform's
+     system font elsewhere */
   --sans:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui,
-    'Segoe UI', sans-serif;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
+  --display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -73,9 +95,15 @@ ol {
   padding: 0;
 }
 a {
-  color: inherit;
+  color: var(--accent);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+}
+/* Words on the plate and in the footer keep their own color */
+.plate a,
+footer a,
+.word {
+  color: inherit;
 }
 :is(a, button):focus-visible {
   outline: 2px solid var(--ink);
@@ -96,6 +124,7 @@ a {
   left: 20px;
   top: 12px;
   background: var(--paper);
+  color: var(--accent);
   z-index: 20;
   padding: 8px;
 }
@@ -109,10 +138,15 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 600 24px/1 var(--serif);
+  font: 600 24px/1 var(--display);
   text-decoration: none;
   margin-right: auto;
   letter-spacing: -0.01em;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 .top a:not(.word) {
   text-decoration: none;
@@ -122,6 +156,42 @@ a {
 }
 .top a:not(.word):hover {
   text-decoration: underline;
+}
+/* Light / dark toggle: a 44px target with an edge of at least 3:1 */
+.theme {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ink2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme[hidden] {
+  display: none;
+}
+.theme svg {
+  width: 20px;
+  height: 20px;
+}
+/* Shows the mode a press switches to: a moon in light, a sun in dark */
+.theme .sun,
+:root[data-theme='dark'] .theme .moon {
+  display: none;
+}
+:root[data-theme='dark'] .theme .sun {
+  display: block;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .lead {
   display: flex;
@@ -133,7 +203,7 @@ a {
 }
 h1 {
   max-width: 17.5em;
-  font: 500 clamp(34px, 4.4vw, 58px)/1.08 var(--serif);
+  font: 700 clamp(34px, 4.4vw, 58px)/1.08 var(--display);
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
@@ -149,8 +219,8 @@ h1 {
   min-height: 46px;
   padding: 0 20px;
   border-radius: 99px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
@@ -187,8 +257,8 @@ h1 {
   gap: clamp(24px, 3vw, 40px) clamp(24px, 4vw, 56px);
   margin-top: clamp(28px, 4vw, 48px);
 }
-.features h3 {
-  font: 600 22px/1.2 var(--serif);
+.features h2 {
+  font: 600 22px/1.2 var(--display);
   letter-spacing: -0.01em;
 }
 .features p {
@@ -201,7 +271,7 @@ main > section {
   padding-top: clamp(72px, 10vw, 136px);
 }
 h2 {
-  font: 500 clamp(30px, 3.8vw, 46px)/1.08 var(--serif);
+  font: 700 clamp(30px, 3.8vw, 46px)/1.08 var(--display);
   letter-spacing: -0.018em;
   text-wrap: balance;
 }
@@ -237,7 +307,7 @@ footer .maker img {
 }
 footer .tag {
   margin-top: 18px;
-  font: 400 clamp(19px, 2.2vw, 26px)/1.3 var(--serif);
+  font: 400 clamp(19px, 2.2vw, 26px)/1.3 var(--display);
 }
 footer ul {
   list-style: none;
@@ -277,7 +347,7 @@ footer a:focus-visible {
 }
 .text h3 {
   margin-top: 28px;
-  font: 600 19px/1.35 var(--serif);
+  font: 600 19px/1.35 var(--display);
 }
 .text :is(p, li) {
   margin-top: 12px;
@@ -317,4 +387,8 @@ footer a:focus-visible {
 }
 .text a {
   overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+.text a:hover {
+  text-decoration-thickness: 2px;
 }
