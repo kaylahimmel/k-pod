@@ -25,6 +25,9 @@
         ]
       },
       "supportsTablet": false,
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      },
       "bundleIdentifier": "dev.bespokebits.kpod",
       "config": {
         "usesNonExemptEncryption": false

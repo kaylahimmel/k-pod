@@ -5,11 +5,12 @@ import { RootStackParamList } from './types';
 import { TabNavigator } from './TabNavigator';
 import { AuthStackNavigator } from './AuthStackNavigator/AuthStackNavigator';
 import { getModalScreenOptions } from './screenOptions';
-import { FullPlayerScreen, AddPodcastModal } from '../screens';
+import { FullPlayerScreen, AddPodcastModal, AgeGateScreen } from '../screens';
 import { AuthService } from '../services';
 import { ACCOUNTS_ENABLED } from '../config/features';
 import { authStore } from '../stores/authStore';
 import {
+  useAgeCheck,
   useCloudSync,
   usePlaybackEvents,
   useThemeColors,
@@ -33,6 +34,10 @@ export const RootNavigator = () => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   const modalScreenOptions = useThemedStyles(getModalScreenOptions);
+
+  // Apple's age range check, where the law requires one (AgeCheckService).
+  // It runs before sign-in, so someone too young never reaches sign-up
+  const ageCheck = useAgeCheck();
 
   // Single owner of the AudioPlayerService callbacks (progress, auto-advance,
   // history). Must be mounted exactly once, here at the app root - screens
@@ -60,12 +65,16 @@ export const RootNavigator = () => {
     return unsubscribe;
   }, [setUser, setLoading]);
 
-  if (ACCOUNTS_ENABLED && isLoading) {
+  if (ageCheck.status === 'checking' || (ACCOUNTS_ENABLED && isLoading)) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size='large' color={colors.primary} />
       </View>
     );
+  }
+
+  if (ageCheck.status === 'underAge' || ageCheck.status === 'declined') {
+    return <AgeGateScreen reason={ageCheck.status} onRetry={ageCheck.retry} />;
   }
 
   if (ACCOUNTS_ENABLED && !isAuthenticated) {

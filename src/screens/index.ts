@@ -1,4 +1,5 @@
 export * from './AddPodcastModal/AddPodcastModal';
+export * from './AgeGateScreen/AgeGateScreen';
 export * from './AppInfoScreen/AppInfoScreen';
 export * from './ChangePasswordScreen/ChangePasswordScreen';
 export * from './DeleteAccountScreen/DeleteAccountScreen';
