@@ -16,6 +16,10 @@ on:
   schedule:
     - cron: '0 16 * * 0'  # Every Sunday at 16:00 UTC (8am PST / 9am PDT)
 
+# Reads the code only, so the job's token gets nothing more
+permissions:
+  contents: read
+
 jobs:
   audit:
     name: Run security audit

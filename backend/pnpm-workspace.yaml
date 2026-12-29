@@ -2,3 +2,7 @@ allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+overrides:
+  # Dev tooling only (CDK/Jest spawn helpers). 7.1.1 fixes three Windows
+  # command-injection advisories (GHSA-ghv9-86vm-4v8m and others)
+  cross-spawn: '^7.1.1'

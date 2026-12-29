@@ -60,10 +60,34 @@ tags:
 - tapOn:
     id: 'episode-card'
     index: 0
+# The page shows either a Play button or, when this episode is already the
+# current one, "Now playing". The test account's last episode syncs between
+# runs and comes back paused in the mini player after sign-in, so a later run
+# often lands on "Now playing". The Play pattern allows only the icon glyph
+# before "Play", so it never matches the mini player ("Title, Show, Play").
 - extendedWaitUntil:
-    visible: '(.*, )?Play'
+    visible: '(.{1,2}, )?Play|Now playing'
     timeout: 15000
-- tapOn: '(.*, )?Play'
+- runFlow:
+    when:
+      visible: 'Now playing'
+    commands:
+      # Open the restored episode in the full player and resume it if paused
+      - tapOn:
+          id: 'mini-player'
+      - extendedWaitUntil:
+          visible: 'Playback position'
+          timeout: 15000
+      - runFlow:
+          when:
+            visible: 'Play'
+          commands:
+            - tapOn: 'Play'
+- runFlow:
+    when:
+      visible: '(.{1,2}, )?Play'
+    commands:
+      - tapOn: '(.{1,2}, )?Play'
 
 # Playing from the episode page opens the full player
 - extendedWaitUntil:
