@@ -9,7 +9,8 @@ import { ChangePasswordViewModelReturn } from './ChangePassword.types';
 
 /**
  * ViewModel for the Change Password screen.
- * Re-authenticates the user before updating the password (required by Firebase).
+ * Sends the current and new password to AuthService, which has Cognito check
+ * the current one before it changes anything.
  * On success, sets isSuccess so the View can show a confirmation then navigate back.
  */
 export const useChangePasswordViewModel = (
