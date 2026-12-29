@@ -149,6 +149,53 @@ jobs:
             --format junit --output maestro-results/report.xml \
             --test-output-dir maestro-results/output
 
+      # Apple's accessibility audit (the checks in Xcode's Accessibility
+      # Inspector): contrast, Dynamic Type, clipped text, tap target size and
+      # elements VoiceOver can't describe, on each screen in light and dark
+      # mode. It's an XCUITest in accessibility-audit/ that drives the app
+      # installed above by its bundle ID. Runs even if a Maestro flow failed,
+      # so one run reports both.
+      - name: Install XcodeGen
+        if: ${{ !cancelled() && env.SIMULATOR_UDID != '' }}
+        run: brew install xcodegen
+
+      - name: Run Apple's accessibility audit
+        id: audit
+        if: ${{ !cancelled() && env.SIMULATOR_UDID != '' }}
+        env:
+          # xcodebuild hands TEST_RUNNER_* variables to the test, without the prefix
+          TEST_RUNNER_E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          TEST_RUNNER_E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          # Start signed out: reinstall the app and clear the simulator's
+          # keychain, where the sign-in from the Maestro flows is saved
+          xcrun simctl terminate "${SIMULATOR_UDID}" "${APP_ID}" || true
+          xcrun simctl uninstall "${SIMULATOR_UDID}" "${APP_ID}"
+          xcrun simctl keychain "${SIMULATOR_UDID}" reset
+          xcrun simctl install "${SIMULATOR_UDID}" "${APP_PATH}"
+          (cd accessibility-audit && xcodegen generate --quiet)
+          mkdir -p build
+          status=0
+          xcodebuild test \
+            -project accessibility-audit/AccessibilityAudit.xcodeproj \
+            -scheme AccessibilityAudit \
+            -destination "id=${SIMULATOR_UDID}" \
+            -derivedDataPath build/audit \
+            > build/audit.log 2>&1 || status=$?
+          # Each distinct issue on one line, then the screens it was on
+          grep -E '\[audit\] ' build/audit.log | awk -F ' [|] on: ' '{ sub(/.*\[audit\] /, "", $1); print $1; if ($2 != "") print "    on: " $2 }' || true
+          if [ "${status}" -ne 0 ]; then
+            if ! grep -q '\[audit\] ' build/audit.log; then
+              echo "::error::The audit didn't run. The end of its log:"
+              grep -E 'error:|error -|failed' build/audit.log | head -30
+              tail -60 build/audit.log
+            else
+              grep -E "Couldn't|couldn't run" build/audit.log | head -20 || true
+              echo "::error::Apple's accessibility audit found issues (listed above)"
+            fi
+          fi
+          exit "${status}"
+
       # Maestro saves the screen's elements at each failed step (in a
       # screen-hierarchy folder per flow). This prints their names, the same
       # moment the screenshots in the artifact below show as pictures.
