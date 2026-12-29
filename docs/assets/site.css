@@ -1,0 +1,394 @@
+/* K-Pod's site. The layout and type are Influx's site (influxreader.com, in
+   bespokebits/bespoke-bits-web apps/influx/site.css), so Bespoke Bits' app
+   sites look like one family; the plate wears K-Pod's icon gradient instead
+   of Influx's paper. */
+
+/* Colors. Every text pair meets WCAG 2.2 AA (4.5:1 for text, 3:1 for
+   control edges), in both themes; ratios are against --paper.
+   The theme follows the device until the header's toggle picks one, which
+   sets data-theme on <html> (see _layouts/default.html). */
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #242423; /* 15.5:1 */
+  --ink2: #656562; /* 5.9:1 */
+  --rule: #e3e3e1;
+  --wash: #f7f7f6;
+  /* K-Pod purple, from the app icon's gradient: 6.7:1 */
+  --accent: #6e34d8;
+  /* Text on an --accent fill: 6.7:1 */
+  --on-accent: #fff;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #272727;
+  --ink: #f2f1ef; /* 13.2:1 */
+  --ink2: #bdbbb8; /* 7.8:1 */
+  --rule: #434342;
+  --wash: #303030;
+  /* A lighter K-Pod purple for dark backgrounds: 7.4:1 */
+  --accent: #c4a8ff;
+  --on-accent: #272727;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #272727;
+    --ink: #f2f1ef;
+    --ink2: #bdbbb8;
+    --rule: #434342;
+    --wash: #303030;
+    --accent: #c4a8ff;
+    --on-accent: #272727;
+  }
+}
+:root {
+  /* The app icon's gradient, pink to violet (assets/icon-source/icon-art.js),
+     a shade deeper so white text on it passes WCAG AA (at least 4.5:1 at
+     the lightest corner, #b23aa6) */
+  --plate: linear-gradient(
+    135deg,
+    #b23aa6 0%,
+    #9437c9 30%,
+    #6e34d8 68%,
+    #4527b8 100%
+  );
+  /* The app's own type: Apple's system font (SF Pro), and each platform's
+     system font elsewhere */
+  --sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
+  --display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-padding-top: 24px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 var(--sans);
+  overflow-x: clip;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+ol {
+  margin: 0;
+  padding: 0;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+/* Words on the plate and in the footer keep their own color */
+.plate a,
+footer a,
+.word {
+  color: inherit;
+}
+:is(a, button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.wrap {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: max(20px, 4vw);
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 20px;
+  top: 12px;
+  background: var(--paper);
+  color: var(--accent);
+  z-index: 20;
+  padding: 8px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 72px;
+}
+.word {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 24px/1 var(--display);
+  text-decoration: none;
+  margin-right: auto;
+  letter-spacing: -0.01em;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.top a:not(.word) {
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 10px 0;
+}
+.top a:not(.word):hover {
+  text-decoration: underline;
+}
+/* Light / dark toggle: a 44px target with an edge of at least 3:1 */
+.theme {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ink2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme[hidden] {
+  display: none;
+}
+.theme svg {
+  width: 20px;
+  height: 20px;
+}
+/* Shows the mode a press switches to: a moon in light, a sun in dark */
+.theme .sun,
+:root[data-theme='dark'] .theme .moon {
+  display: none;
+}
+:root[data-theme='dark'] .theme .sun {
+  display: block;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-top: clamp(28px, 5vw, 64px);
+}
+h1 {
+  max-width: 17.5em;
+  font: 700 clamp(34px, 4.4vw, 58px)/1.08 var(--display);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+}
+.go a:not(.btn) {
+  font-weight: 500;
+  font-size: 16px;
+  padding: 10px 0;
+}
+/* The features stand on the app icon's gradient. */
+.plate {
+  background: var(--plate);
+  color: #fff;
+  border-radius: 44px;
+  padding: clamp(28px, 4vw, 56px);
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.glyph {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.plate .icon {
+  display: block;
+  width: clamp(88px, 10vw, 128px);
+  height: auto;
+  border-radius: 22.5%;
+  box-shadow: 0 10px 30px rgb(30 10 80 / 0.35);
+}
+.features {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(24px, 3vw, 40px) clamp(24px, 4vw, 56px);
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.features h2 {
+  font: 600 22px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.features p {
+  margin-top: 8px;
+  font-size: 17px;
+  opacity: 0.92;
+  text-wrap: pretty;
+}
+main > section {
+  padding-top: clamp(72px, 10vw, 136px);
+}
+h2 {
+  font: 700 clamp(30px, 3.8vw, 46px)/1.08 var(--display);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.get p {
+  max-width: 30em;
+  margin-top: 14px;
+  font-size: 19px;
+  color: var(--ink2);
+}
+/* The close: Bespoke Bits' own ground and logo. */
+footer {
+  margin-top: clamp(72px, 10vw, 136px);
+  background: #233e25;
+  color: #f0ede5;
+  border-radius: 44px 44px 0 0;
+}
+footer .wrap {
+  padding-block: clamp(48px, 7vw, 88px) 36px;
+}
+footer .by {
+  font-size: 18px;
+  opacity: 0.85;
+}
+footer .maker {
+  display: block;
+  width: min(100%, 820px);
+  margin-top: 14px;
+}
+footer .maker img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+footer .tag {
+  margin-top: 18px;
+  font: 400 clamp(19px, 2.2vw, 26px)/1.3 var(--display);
+}
+footer ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: clamp(40px, 6vw, 72px);
+  padding-top: 18px;
+  border-top: 1px solid rgb(240 237 229 / 0.2);
+}
+footer li a {
+  display: block;
+  padding: 10px 0;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+footer li a:hover {
+  text-decoration: underline;
+}
+footer a:focus-visible {
+  outline-color: #f0ede5;
+}
+/* Pages of text: support, privacy, terms. */
+.text {
+  max-width: 720px;
+  margin: 0;
+  padding-top: clamp(28px, 5vw, 64px);
+}
+.text h1 {
+  font-size: clamp(34px, 4.4vw, 50px);
+}
+.text h2 {
+  margin-top: 44px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.text h3 {
+  margin-top: 28px;
+  font: 600 19px/1.35 var(--display);
+}
+.text :is(p, li) {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+.text ul {
+  padding-left: 1.2em;
+}
+.text h1 + p {
+  margin-top: 18px;
+  color: var(--ink2);
+}
+@media (max-width: 900px) {
+  footer {
+    border-radius: 32px 32px 0 0;
+  }
+  .plate {
+    border-radius: 32px;
+    padding: 28px 22px;
+  }
+}
+@media (max-width: 560px) {
+  .top {
+    gap: 18px;
+  }
+  .top a {
+    white-space: nowrap;
+  }
+  .plate {
+    margin-inline: -12px;
+  }
+}
+/* Markdown pages: dates under the title and plain links */
+.text em:only-child {
+  color: var(--ink2);
+  font-style: normal;
+}
+.text a {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+.text a:hover {
+  text-decoration-thickness: 2px;
+}

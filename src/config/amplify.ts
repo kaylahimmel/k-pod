@@ -13,7 +13,7 @@ let configured = false;
  * website's login URL isn't secret. The app client has no client secret on
  * purpose, because anything shipped inside an app can be read out of it.
  *
- * Lazy on purpose, like Firebase was: importing AuthService (which every
+ * Lazy on purpose: importing AuthService (which every
  * screen does indirectly, through the services index) must not start Amplify.
  * With accounts switched off (see features.ts) a build has no Cognito values
  */

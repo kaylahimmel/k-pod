@@ -28,7 +28,7 @@ import { SyncApi } from './SyncApi';
  * ones before they expire, and signs in with SRP (Secure Remote Password), a
  * handshake that proves the app knows the password without sending it.
  *
- * Compared with Firebase, Cognito asks two extra things of the app:
+ * Cognito asks two extra things of the app:
  * - New accounts confirm their email with a 6-digit code (confirmSignUp)
  * - "Forgot password" emails a code that's typed into the app
  *   (requestPasswordReset, then confirmPasswordReset), not a link
@@ -232,7 +232,7 @@ async function signOut(): Promise<ServiceResult<void>> {
 
 /**
  * Changes the password. Cognito checks the current password itself, so
- * there's no separate re-authentication step like Firebase needed
+ * there's no separate re-authentication step
  */
 async function changePassword(
   currentPassword: string,
