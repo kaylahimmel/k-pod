@@ -124,6 +124,7 @@ jest.mock('./src/services/AudioPlayerService', () => ({
     setOnProgress: jest.fn(),
     setOnEnd: jest.fn(),
     setOnError: jest.fn(),
+    setOnPlayingChange: jest.fn(),
     cleanup: jest.fn().mockResolvedValue(undefined),
   },
 }));

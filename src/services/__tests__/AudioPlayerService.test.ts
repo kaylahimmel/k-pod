@@ -17,6 +17,8 @@ interface MockAudioStatus {
   currentTime: number;
   duration: number;
   didJustFinish?: boolean;
+  playing?: boolean;
+  isBuffering?: boolean;
 }
 
 type StatusListener = (status: MockAudioStatus) => void;
@@ -750,6 +752,68 @@ describe('AudioPlayerService', () => {
 
       Platform.OS = originalOS;
       expect(mockPlayerInstance.volume).toBe(1);
+    });
+
+    describe('play/pause changes', () => {
+      const status = (
+        overrides: Partial<MockAudioStatus> = {},
+      ): MockAudioStatus => ({
+        isLoaded: true,
+        currentTime: 42,
+        duration: 3600,
+        playing: true,
+        isBuffering: false,
+        ...overrides,
+      });
+
+      it('reports a pause made outside the app, with the position at that moment', () => {
+        const onPlayingChange = jest.fn();
+        AudioPlayerService.setOnPlayingChange(onPlayingChange);
+
+        statusCallback(status()); // First report: only sets the baseline
+        expect(onPlayingChange).not.toHaveBeenCalled();
+
+        statusCallback(status({ playing: false, currentTime: 43 }));
+        expect(onPlayingChange).toHaveBeenCalledWith(false, 43);
+
+        statusCallback(status({ playing: false, currentTime: 43 }));
+        expect(onPlayingChange).toHaveBeenCalledTimes(1); // Only on a change
+
+        statusCallback(status({ playing: true, currentTime: 43 }));
+        expect(onPlayingChange).toHaveBeenLastCalledWith(true, 43);
+      });
+
+      it('counts buffering as still playing', () => {
+        const onPlayingChange = jest.fn();
+        AudioPlayerService.setOnPlayingChange(onPlayingChange);
+
+        statusCallback(status());
+        // iOS reports playing: false while it waits for more audio
+        statusCallback(status({ playing: false, isBuffering: true }));
+
+        expect(onPlayingChange).not.toHaveBeenCalled();
+      });
+
+      it('leaves a finished episode to the end callback', () => {
+        const onPlayingChange = jest.fn();
+        AudioPlayerService.setOnPlayingChange(onPlayingChange);
+
+        statusCallback(status());
+        statusCallback(status({ playing: false, didJustFinish: true }));
+
+        expect(onPlayingChange).not.toHaveBeenCalled();
+      });
+
+      it("starts over for a new player, so the old one's state doesn't count", async () => {
+        const onPlayingChange = jest.fn();
+        AudioPlayerService.setOnPlayingChange(onPlayingChange);
+        statusCallback(status());
+
+        await AudioPlayerService.loadEpisode(mockEpisode);
+        statusCallback(status({ playing: false })); // New player's first report
+
+        expect(onPlayingChange).not.toHaveBeenCalled();
+      });
     });
 
     it('should call end callback when playback finishes', () => {
