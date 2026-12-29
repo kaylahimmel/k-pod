@@ -8,3 +8,4 @@ export * from './RSSService';
 export * from './StorageService';
 export * from './CloudSyncService';
 export * from './SyncApi';
+export * from './AgeCheckService';

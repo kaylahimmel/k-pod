@@ -226,6 +226,9 @@ importers:
       expo:
         specifier: ~58.1.4
         version: 58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
+      expo-age-range:
+        specifier: ~58.0.3
+        version: 58.0.3(expo@58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))
       expo-asset:
         specifier: ~58.0.21
         version: 58.0.21(expo@58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
@@ -3003,6 +3006,12 @@ packages:
   expect@30.5.2:
     resolution: {integrity: sha512-0LNuMvs8/5mRYhnCR4k+lGV7fqPMs6Bnksda4S3zsCUmdxBpAn4zU4NNzXdq1pMKe/H4W5t/zVIDSJ/H3e0vDA==}
     engines: {node: ^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0}
+
+  expo-age-range@58.0.3:
+    resolution: {integrity: sha512-4fBi/9VPNyCgO07a0Ekw5GEtPrePVTacbmGGBHY6u5c7jTxTlQQXseDLPat+T9Ye6du6xq0SayIui5nl3klP9w==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
 
   expo-application@58.1.2:
     resolution: {integrity: sha512-WYFdNHGaxe/j69oYREhK0cKsKYszuIuz399WXYCP+M1grfO+FCWB/RbuMgaXJsLWlzqhNjA/zLgfJ+33FwrQvw==}
@@ -8977,6 +8986,11 @@ snapshots:
       jest-message-util: 30.5.1
       jest-mock: 30.5.2
       jest-util: 30.5.1
+
+  expo-age-range@58.0.3(expo@58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)):
+    dependencies:
+      expo: 58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
+      react-native: 0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
 
   expo-application@58.1.2(expo@58.1.4(@babel/core@7.29.20(supports-color@8.1.1))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.2(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)):
     dependencies:
