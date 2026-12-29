@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
 import { AuthService } from '../../services';
-import { useAuthStore } from '../../hooks';
+import { stopPlaybackForSignOut, useAuthStore } from '../../hooks';
 import {
   DELETE_ACCOUNT_CONFIRM_MESSAGE,
   DELETE_ACCOUNT_CONFIRM_TITLE,
@@ -28,6 +28,9 @@ export const useDeleteAccountViewModel = (): DeleteAccountViewModelReturn => {
     setErrorMessage(null);
     const result = await AuthService.deleteAccount();
     if (result.success) {
+      // The episode would otherwise keep playing behind the sign-in screen.
+      // No upload first: the account's cloud data is already gone
+      await stopPlaybackForSignOut();
       // This screen unmounts with the signed-in app, so no state to reset
       clearAuth();
     } else {

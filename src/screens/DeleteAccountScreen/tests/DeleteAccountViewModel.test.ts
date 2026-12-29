@@ -3,6 +3,11 @@ import { Alert, AlertButton } from 'react-native';
 import { useDeleteAccountViewModel } from '../DeleteAccountViewModel';
 import { AuthService } from '../../../services';
 import { authStore } from '../../../stores/authStore';
+import { stopPlaybackForSignOut } from '../../../hooks/usePlaybackController';
+
+jest.mock('../../../hooks/usePlaybackController', () => ({
+  stopPlaybackForSignOut: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock('../../../services', () => ({
   AuthService: {
@@ -67,6 +72,7 @@ describe('useDeleteAccountViewModel', () => {
     await confirmDelete();
 
     expect(AuthService.deleteAccount).toHaveBeenCalledWith();
+    expect(stopPlaybackForSignOut).toHaveBeenCalled();
     expect(authStore.getState().isAuthenticated).toBe(false);
   });
 
@@ -84,6 +90,7 @@ describe('useDeleteAccountViewModel', () => {
       "Your account couldn't be deleted. Please try again.",
     );
     expect(result.current.isLoading).toBe(false);
+    expect(stopPlaybackForSignOut).not.toHaveBeenCalled();
     expect(authStore.getState().isAuthenticated).toBe(true);
   });
 });

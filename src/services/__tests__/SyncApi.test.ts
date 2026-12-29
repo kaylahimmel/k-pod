@@ -67,6 +67,18 @@ describe('SyncApi', () => {
     });
   });
 
+  it('names the error code when the server refuses a document', async () => {
+    respond(400, { error: 'Unknown sync category.' });
+    const result = await SyncApi.putDocument('t', 'positions', {
+      data: {},
+      updatedAt: 1,
+    });
+    expect(result).toEqual({
+      success: false,
+      error: expect.stringContaining('error 400'),
+    });
+  });
+
   it('reports a network failure without throwing', async () => {
     mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
     expect(await SyncApi.getDocuments('t')).toEqual({

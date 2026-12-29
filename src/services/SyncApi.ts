@@ -61,7 +61,10 @@ function describeFailure(status: number): string {
   if (status === 413) return 'Too much data to sync in one go.';
   if (status === 429)
     return 'The sync service is busy. Please try again shortly.';
-  return 'Could not reach the sync service. Please try again.';
+  // The code is part of the message so a warning in the logs says what the
+  // server answered: a bare "could not reach" once hid a 400 for a category
+  // the deployed backend didn't know yet
+  return `The sync service couldn't save this (error ${status}). Please try again.`;
 }
 
 function networkError(error: unknown): ServiceResult<never> {
