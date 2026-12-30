@@ -179,7 +179,8 @@ final class AccessibilityAuditTests: XCTestCase {
             // Without an element, Apple's longer description is the only
             // clue to what it found
             element: issue.element == nil
-              ? "(no element) \(issue.detailedDescription) \(self.unreachableText())"
+              ? "(no element) \(issue.detailedDescription) \(self.unreachableText()) "
+                + "Apple's record: \(Self.fields(of: issue as AnyObject))"
               : Self.describe(issue.element)
           )
         )
@@ -237,6 +238,46 @@ final class AccessibilityAuditTests: XCTestCase {
       return "All the text read here is named. On screen: \(onScreen.joined(separator: "; "))"
     }
     return "Text not in the name of what's there: \(missing.joined(separator: "; "))"
+  }
+
+  /// Everything Apple's issue object stores, including what it has no public
+  /// property for (such as the spot it flagged when it names no element).
+  private static func fields(of object: AnyObject, depth: Int = 0) -> String {
+    var parts: [String] = []
+    var current: AnyClass? = object_getClass(object)
+    while let type = current, type != NSObject.self {
+      var count: UInt32 = 0
+      let ivars = class_copyIvarList(type, &count)
+      defer { free(ivars) }
+      for index in 0..<Int(count) {
+        guard let ivar = ivars?[index],
+          let namePointer = ivar_getName(ivar),
+          let encodingPointer = ivar_getTypeEncoding(ivar)
+        else { continue }
+        let name = String(cString: namePointer)
+        let encoding = String(cString: encodingPointer)
+        if encoding.hasPrefix("{CGRect=") {
+          let rect = Unmanaged.passUnretained(object).toOpaque()
+            .advanced(by: ivar_getOffset(ivar))
+            .load(as: CGRect.self)
+          parts.append("\(name)=\(rect)")
+        } else if encoding.hasPrefix("@"), encoding != "@?" {
+          guard let value = object_getIvar(object, ivar) as AnyObject? else { continue }
+          let kind = NSStringFromClass(Swift.type(of: value))
+          if depth < 2, kind.hasPrefix("AX") || kind.contains("AuditIssue") {
+            parts.append("\(name)={\(fields(of: value, depth: depth + 1))}")
+          } else {
+            parts.append("\(name)=\(String(describing: value).prefix(300))")
+          }
+        }
+      }
+      current = class_getSuperclass(type)
+    }
+    // The log is public, so no email addresses. One line, so the workflow
+    // picks all of it out
+    return parts.joined(separator: ", ")
+      .replacingOccurrences(of: "\\S*@\\S*", with: "<email>", options: .regularExpression)
+      .replacingOccurrences(of: "\n", with: " ")
   }
 
   /// Reports each distinct issue once, with every screen it appeared on, as
