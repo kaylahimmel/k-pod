@@ -233,6 +233,54 @@ describe('CardQueueItem', () => {
     });
   });
 
+  describe('as separate controls for screen readers', () => {
+    const renderCard = (isCurrentlyPlaying = false) =>
+      render(
+        <CardQueueItem
+          item={createMockFormattedQueueItem({
+            isCurrentlyPlaying,
+            positionLabel: 'Now Playing',
+          })}
+          drag={mockDrag}
+          isActive={false}
+          onRemove={mockOnRemove}
+          onPlay={mockOnPlay}
+          onPress={mockOnPress}
+        />,
+      );
+    const { displayTitle, podcastTitle, formattedDuration } =
+      createMockFormattedQueueItem();
+    const label = `${displayTitle}, ${podcastTitle}, ${formattedDuration}`;
+
+    it('keeps the card itself from hiding the controls inside it', () => {
+      const card = renderCard()
+        .UNSAFE_getAllByType(TouchableOpacity)
+        .find((touchable) => touchable.props.onPress === mockOnPress);
+      expect(card?.props.accessible).toBe(false);
+    });
+
+    it('names the episode, and says when it is playing', () => {
+      expect(renderCard().getByLabelText(label)).toBeTruthy();
+      expect(
+        renderCard(true).getByLabelText(`${label}, Now Playing`),
+      ).toBeTruthy();
+    });
+
+    it('opens or removes the episode through accessibility actions', () => {
+      const info = renderCard().getByLabelText(label);
+      fireEvent(info, 'accessibilityAction', {
+        nativeEvent: { actionName: 'activate' },
+      });
+      expect(mockOnPress).toHaveBeenCalledTimes(1);
+      expect(mockOnRemove).not.toHaveBeenCalled();
+
+      fireEvent(info, 'accessibilityAction', {
+        nativeEvent: { actionName: 'remove' },
+      });
+      expect(mockOnRemove).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('names the cover art for screen readers', () => {
     const { getByRole } = render(
       <CardQueueItem

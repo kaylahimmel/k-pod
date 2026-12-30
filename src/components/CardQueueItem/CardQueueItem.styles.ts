@@ -4,6 +4,14 @@ import { ThemeColors } from '../../constants';
 export const PLAY_BUTTON_SIZE = 32;
 // Gap between the episode info and the play button
 const ACTIONS_GAP = 8;
+const CARD_PADDING = 10;
+// Apple's minimum size for a control. VoiceOver and Apple's audit go by a
+// control's own size and ignore hitSlop, so the controls below really are this
+// big, with negative margins cancelling out the extra room they'd take up
+const MIN_CONTROL_SIZE = 44;
+const DRAG_ICON_SIZE = 20;
+const DRAG_HANDLE_OVERLAP =
+  MIN_CONTROL_SIZE - (CARD_PADDING + DRAG_ICON_SIZE + CARD_PADDING);
 
 export const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
@@ -31,7 +39,7 @@ export const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       // The drag handle's left gap and the play button's right gap both
       // come from this padding, so the two edges stay mirrored
-      padding: 10,
+      padding: CARD_PADDING,
       alignItems: 'center',
     },
     // The playing card stacks the play button over "Now Playing" on the right,
@@ -40,7 +48,11 @@ export const createStyles = (colors: ThemeColors) =>
       minHeight: 74,
     },
     dragHandle: {
-      paddingRight: 10,
+      width: MIN_CONTROL_SIZE,
+      minHeight: MIN_CONTROL_SIZE,
+      marginLeft: -CARD_PADDING,
+      paddingLeft: CARD_PADDING,
+      marginRight: -DRAG_HANDLE_OVERLAP,
       justifyContent: 'center',
     },
     // The playing episode's handle can't be dragged. Fading it marks it
@@ -100,6 +112,13 @@ export const createStyles = (colors: ThemeColors) =>
     },
     queueItemActions: {
       paddingLeft: ACTIONS_GAP,
+    },
+    playButton: {
+      width: MIN_CONTROL_SIZE,
+      height: MIN_CONTROL_SIZE,
+      margin: -(MIN_CONTROL_SIZE - PLAY_BUTTON_SIZE) / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     // On the playing card the button moves to the top, out of the way of
     // the "Now Playing" label underneath it

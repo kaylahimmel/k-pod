@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import {
+  AccessibilityActionEvent,
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
@@ -66,7 +72,7 @@ const DeleteAction = ({ translation, onRemove }: DeleteActionProps) => {
   );
 };
 
-const PLAY_BUTTON_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
+const PLAY_BUTTON_HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
 
 interface CardQueueItemProps {
   item: FormattedQueueItem;
@@ -94,6 +100,20 @@ export const CardQueueItem = ({
     translation: SharedValue<number>,
   ) => <DeleteAction translation={translation} onRemove={onRemove} />;
 
+  const episodeLabel = [
+    item.displayTitle,
+    item.podcastTitle,
+    item.formattedDuration,
+    item.isCurrentlyPlaying && item.positionLabel,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
+    if (event.nativeEvent.actionName === 'activate') onPress();
+    if (event.nativeEvent.actionName === 'remove') onRemove();
+  };
+
   return (
     <Swipeable
       renderRightActions={renderRightActions}
@@ -111,6 +131,11 @@ export const CardQueueItem = ({
         delayLongPress={150}
         // This card can't be dragged, so it shouldn't react as if it could
         activeOpacity={item.isCurrentlyPlaying ? 1 : undefined}
+        // iOS hides everything inside an accessible element, so as one big
+        // button this card kept VoiceOver from reaching the controls in it.
+        // The episode info below stands in as the button that opens it
+        accessible={false}
+        importantForAccessibility='no'
       >
         <View
           style={[
@@ -159,6 +184,16 @@ export const CardQueueItem = ({
               styles.queueItemInfo,
               item.isCurrentlyPlaying && styles.queueItemInfoPlaying,
             ]}
+            accessible
+            accessibilityRole='button'
+            accessibilityLabel={episodeLabel}
+            // Swiping a card open isn't possible with VoiceOver on, so
+            // removing is offered as an action too
+            accessibilityActions={[
+              { name: 'activate' },
+              { name: 'remove', label: 'Remove from queue' },
+            ]}
+            onAccessibilityAction={handleAccessibilityAction}
           >
             <Text style={styles.queueItemTitle} numberOfLines={2}>
               {item.displayTitle}
@@ -187,11 +222,12 @@ export const CardQueueItem = ({
               item.isCurrentlyPlaying && styles.queueItemActionsPlaying,
             ]}
           >
-            {/* No padding of its own: the icon's edge sits on the card's
-                10-point padding, mirroring the drag handle on the left */}
+            {/* The icon's edge sits on the card's 10-point padding,
+                mirroring the drag handle on the left */}
             <TouchableOpacity
+              style={styles.playButton}
               onPress={onPlay}
-              // 32-point icon + 12 on each side = a 56-point tap area,
+              // 44-point button + 6 on each side = a 56-point tap area,
               // above Apple's 44-point minimum and WCAG 2.2's 24-point one
               hitSlop={PLAY_BUTTON_HIT_SLOP}
               testID='queue-item-play-button'
