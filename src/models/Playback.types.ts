@@ -2,29 +2,16 @@ import { Episode } from './Episode.types';
 import { Podcast } from './Podcast.types';
 
 /**
- * Playback speed options (0.5x to 2x in 0.1 increments, plus the 0.25-step
- * values the Settings default-speed picker offers)
+ * Every playback speed the app offers: 0.5x to 2x in 0.1 steps. Both speed
+ * pickers (the Full Player's and Settings' default speed) list exactly these,
+ * and the PlaybackSpeed type is derived from this list, so the two can't drift
+ * apart.
  */
-export type PlaybackSpeed =
-  | 0.5
-  | 0.6
-  | 0.7
-  | 0.75
-  | 0.8
-  | 0.9
-  | 1
-  | 1.1
-  | 1.2
-  | 1.25
-  | 1.3
-  | 1.4
-  | 1.5
-  | 1.6
-  | 1.7
-  | 1.75
-  | 1.8
-  | 1.9
-  | 2;
+export const PLAYBACK_SPEEDS = [
+  0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2,
+] as const;
+
+export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
 export interface PlaybackState {
   currentEpisodeId: string | null; // ID of the currently playing episode

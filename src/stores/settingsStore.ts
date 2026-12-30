@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppSettings, SettingsStore } from '../models';
 import { STORAGE_KEYS } from '../constants';
+import { toPlaybackSpeed } from '../utils';
 
 const defaultSettings: AppSettings = {
   autoPlayNext: true,
@@ -26,11 +27,16 @@ export const settingsStore = create<SettingsStore>()(
             [key]: value,
           },
         })),
+      // Cloud sync applies another phone's settings through here, and that
+      // phone may still be on the old 0.25-step speeds
       updateSettings: (updates) =>
         set((state) => ({
           settings: {
             ...state.settings,
             ...updates,
+            ...('defaultSpeed' in updates && {
+              defaultSpeed: toPlaybackSpeed(updates.defaultSpeed),
+            }),
           },
         })),
       loadSettings: (settings) => set({ settings }),
@@ -57,6 +63,11 @@ export const settingsStore = create<SettingsStore>()(
           settings: {
             ...defaultSettings,
             ...persisted?.settings,
+            // A speed saved before the 0.1-step speeds (e.g. 1.25) snaps to
+            // the nearest one the pickers offer
+            defaultSpeed: toPlaybackSpeed(
+              persisted?.settings?.defaultSpeed ?? defaultSettings.defaultSpeed,
+            ),
           },
         };
       },
