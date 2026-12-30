@@ -126,7 +126,9 @@ final class AccessibilityAuditTests: XCTestCase {
 
     try tap("Up Next, tab.*")
     try waitFor("Up Next")
+    let before = findings.count
     audit("Up Next (\(theme))")
+    if findings.count > before { auditWithCoverArtOffScreen(theme: theme) }
 
     try tap("Settings, tab.*")
     try waitFor("Dark Mode")
@@ -179,8 +181,7 @@ final class AccessibilityAuditTests: XCTestCase {
             // Without an element, Apple's longer description is the only
             // clue to what it found
             element: issue.element == nil
-              ? "(no element) \(issue.detailedDescription) \(self.unreachableText()) "
-                + "Apple's record: \(Self.fields(of: issue as AnyObject))"
+              ? "(no element) \(issue.detailedDescription) \(self.unreachableText())"
               : Self.describe(issue.element)
           )
         )
@@ -188,6 +189,69 @@ final class AccessibilityAuditTests: XCTestCase {
       }
     } catch {
       XCTFail("\(screen): the audit couldn't run: \(error)")
+    }
+  }
+
+  /// Narrows down an Up Next issue that names no element. Swiping a card open
+  /// slides its cover art off the left edge and leaves most of the rest, so an
+  /// issue that goes away came from the art (or the drag handle beside it).
+  /// Reported as one extra line, next to everything read and named on screen.
+  private func auditWithCoverArtOffScreen(theme: String) {
+    let art = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label ENDSWITH %@", " cover art"))
+    let rows = art.allElementsBoundByIndex.map { $0.frame.midY }
+    let read = everyText().joined(separator: "; ")
+    let names = app.descendants(matching: .any).allElementsBoundByIndex
+      .filter { !$0.label.isEmpty && $0.frame.minY >= 54 }.prefix(60)
+      .map { "\"\($0.label.prefix(120))\" \($0.frame)" }
+      .joined(separator: "; ")
+
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    func drag(_ y: CGFloat, from start: CGFloat, to end: CGFloat) {
+      origin.withOffset(CGVector(dx: start, dy: y))
+        .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: end, dy: y)))
+    }
+    rows.forEach { drag($0, from: 300, to: 60) }
+    sleep(1)
+
+    var issues: [String] = []
+    do {
+      try app.performAccessibilityAudit(for: .all) { issue in
+        issues.append("\(issue.compactDescription) \(Self.describe(issue.element))")
+        return true
+      }
+    } catch {
+      issues.append("the audit couldn't run: \(error)")
+    }
+    let opened = everyText().joined(separator: "; ")
+    rows.forEach { drag($0, from: 100, to: 340) }
+
+    findings.append(
+      Finding(
+        screen: "Up Next (\(theme))",
+        type: "clue",
+        summary: "with \(rows.count) card(s) swiped open, "
+          + (issues.isEmpty ? "no issues" : "still: \(issues.joined(separator: ", "))"),
+        element: "Read: \(read). Named: \(names). Read once open: \(opened)"
+          .replacingOccurrences(of: "\n", with: " ")
+      )
+    )
+  }
+
+  /// Every line of text in a picture of the screen, below the status bar.
+  private func everyText() -> [String] {
+    let screenshot = app.screenshot().image
+    guard let image = screenshot.cgImage else { return [] }
+    let request = VNRecognizeTextRequest()
+    request.usesLanguageCorrection = false
+    try? VNImageRequestHandler(cgImage: image).perform([request])
+    return (request.results ?? []).compactMap { result in
+      guard let text = result.topCandidates(1).first else { return nil }
+      let box = result.boundingBox
+      let left = Int(box.minX * screenshot.size.width)
+      let right = Int(box.maxX * screenshot.size.width)
+      let y = Int((1 - box.midY) * screenshot.size.height)
+      return y < 54 ? nil : "\"\(text.string)\" x\(left)-\(right) y\(y)"
     }
   }
 
@@ -238,46 +302,6 @@ final class AccessibilityAuditTests: XCTestCase {
       return "All the text read here is named. On screen: \(onScreen.joined(separator: "; "))"
     }
     return "Text not in the name of what's there: \(missing.joined(separator: "; "))"
-  }
-
-  /// Everything Apple's issue object stores, including what it has no public
-  /// property for (such as the spot it flagged when it names no element).
-  private static func fields(of object: AnyObject, depth: Int = 0) -> String {
-    var parts: [String] = []
-    var current: AnyClass? = object_getClass(object)
-    while let type = current, type != NSObject.self {
-      var count: UInt32 = 0
-      let ivars = class_copyIvarList(type, &count)
-      defer { free(ivars) }
-      for index in 0..<Int(count) {
-        guard let ivar = ivars?[index],
-          let namePointer = ivar_getName(ivar),
-          let encodingPointer = ivar_getTypeEncoding(ivar)
-        else { continue }
-        let name = String(cString: namePointer)
-        let encoding = String(cString: encodingPointer)
-        if encoding.hasPrefix("{CGRect=") {
-          let rect = Unmanaged.passUnretained(object).toOpaque()
-            .advanced(by: ivar_getOffset(ivar))
-            .load(as: CGRect.self)
-          parts.append("\(name)=\(rect)")
-        } else if encoding.hasPrefix("@"), encoding != "@?" {
-          guard let value = object_getIvar(object, ivar) as AnyObject? else { continue }
-          let kind = NSStringFromClass(Swift.type(of: value))
-          if depth < 2, kind.hasPrefix("AX") || kind.contains("AuditIssue") {
-            parts.append("\(name)={\(fields(of: value, depth: depth + 1))}")
-          } else {
-            parts.append("\(name)=\(String(describing: value).prefix(300))")
-          }
-        }
-      }
-      current = class_getSuperclass(type)
-    }
-    // The log is public, so no email addresses. One line, so the workflow
-    // picks all of it out
-    return parts.joined(separator: ", ")
-      .replacingOccurrences(of: "\\S*@\\S*", with: "<email>", options: .regularExpression)
-      .replacingOccurrences(of: "\n", with: " ")
   }
 
   /// Reports each distinct issue once, with every screen it appeared on, as
