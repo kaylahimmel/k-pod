@@ -240,6 +240,21 @@ describe('FullPlayerView', () => {
       });
     });
 
+    it('should offer 0.1-step speeds, named in words for screen readers', async () => {
+      playerStore.setState({ speed: 1.2 });
+
+      const { getByLabelText, getByRole } = await renderView();
+
+      fireEvent.press(getByLabelText('Playback speed 1.2x'));
+
+      expect(
+        getByRole('button', { name: '1.2 times speed', selected: true }),
+      ).toBeTruthy();
+      expect(
+        getByRole('button', { name: '1.1 times speed', selected: false }),
+      ).toBeTruthy();
+    });
+
     it('should close speed picker when Done is pressed', async () => {
       const { getByLabelText, getByText, queryByText } = await renderView();
 

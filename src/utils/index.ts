@@ -28,3 +28,4 @@ export {
 export { isSubscribed } from './podcastUtils';
 export { formatHistoryItemForList } from './historyUtils';
 export { ensureHydrated } from './hydrationUtils';
+export { toPlaybackSpeed, speedAccessibilityLabel } from './playbackSpeedUtils';

@@ -39,14 +39,14 @@ describe('PlayerControlsScreen', () => {
     const { getByText, getByLabelText } = render(<PlayerControlsScreen />);
 
     fireEvent(getByLabelText('Auto-Play Next Episode'), 'onValueChange', false);
-    fireEvent.press(getByText('1.75x'));
+    fireEvent.press(getByText('1.2x'));
     // 60 seconds is only a forward option, 5 seconds only a backward one
     fireEvent.press(getByText('60 seconds'));
     fireEvent.press(getByText('5 seconds'));
 
     const { settings } = settingsStore.getState();
     expect(settings.autoPlayNext).toBe(false);
-    expect(settings.defaultSpeed).toBe(1.75);
+    expect(settings.defaultSpeed).toBe(1.2);
     expect(settings.skipForwardSeconds).toBe(60);
     expect(settings.skipBackwardSeconds).toBe(5);
   });
