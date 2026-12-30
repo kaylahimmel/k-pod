@@ -8,7 +8,7 @@ export const createStyles = (colors: ThemeColors) =>
       lineHeight: 25,
       color: colors.textPrimary,
     },
-    // Red instead of the usual blue, because this button destroys data
+    // Red instead of the usual purple, because this button destroys data
     deleteButton: {
       backgroundColor: colors.danger,
     },

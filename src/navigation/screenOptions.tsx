@@ -9,7 +9,7 @@ import { NavigationBackButton } from '../components/NavigationBackButton/Navigat
 // backgrounds aren't set here: native stack already takes them from the
 // navigation theme (navigationTheme.ts maps `card` to cardBackground and
 // `background` to background), so setting them twice could only drift.
-// headerTintColor stays because Android's default is the text color, not blue
+// headerTintColor stays because Android's default is the text color, not purple
 const getSharedHeaderOptions = (
   colors: ThemeColors,
 ): NativeStackNavigationOptions => ({

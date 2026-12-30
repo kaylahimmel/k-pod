@@ -24,7 +24,7 @@ describe('HeaderQueue', () => {
   });
 
   it('shows clear button when hasItems is true', () => {
-    const { getByText } = render(
+    const { getByText, getByRole } = render(
       <HeaderQueue
         count='5 episodes'
         remainingTime='2h 30m remaining'
@@ -34,6 +34,7 @@ describe('HeaderQueue', () => {
     );
 
     expect(getByText('Clear')).toBeTruthy();
+    expect(getByRole('button', { name: 'Clear queue' })).toBeTruthy();
   });
 
   it('hides clear button when hasItems is false', () => {

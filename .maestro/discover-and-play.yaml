@@ -65,6 +65,12 @@ tags:
 # runs and comes back paused in the mini player after sign-in, so a later run
 # often lands on "Now playing". The Play pattern allows only the icon glyph
 # before "Play", so it never matches the mini player ("Title, Show, Play").
+#
+# Only one of the two branches below may tap Play. Both end on the full player,
+# whose button also reads "Play" until the audio has loaded, so checking the
+# screen again after the first branch would tap a second time and pause the
+# episode that just started. `resumed` records that the first branch ran.
+- evalScript: ${output.resumed = false}
 - extendedWaitUntil:
     visible: '(.{1,2}, )?Play|Now playing'
     timeout: 15000
@@ -72,6 +78,7 @@ tags:
     when:
       visible: 'Now playing'
     commands:
+      - evalScript: ${output.resumed = true}
       # Open the restored episode in the full player and resume it if paused
       - tapOn:
           id: 'mini-player'
@@ -85,7 +92,7 @@ tags:
             - tapOn: 'Play'
 - runFlow:
     when:
-      visible: '(.{1,2}, )?Play'
+      true: ${!output.resumed}
     commands:
       - tapOn: '(.{1,2}, )?Play'
 

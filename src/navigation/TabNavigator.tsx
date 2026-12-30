@@ -107,6 +107,7 @@ export const TabNavigator = () => {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: [styles.tabBar, { height: tabBarHeight }],
+        tabBarItemStyle: styles.tabBarItem,
         tabBarLabelStyle: styles.tabBarLabel,
         headerShown: false,
       })}

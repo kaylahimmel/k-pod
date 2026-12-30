@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 /// Runs Apple's accessibility audit (`performAccessibilityAudit()`, the same
@@ -74,16 +75,34 @@ final class AccessibilityAuditTests: XCTestCase {
       throw AuditError.missingCredentials
     }
 
-    let emailField = app.textFields["Email address"]
-    emailField.tap()
-    emailField.typeText(email)
-    let passwordField = app.secureTextFields["Password"]
-    passwordField.tap()
-    passwordField.typeText(password)
+    try type(email, into: app.textFields["Email address"], named: "Email address")
+    try type(password, into: app.secureTextFields["Password"], named: "Password")
     // Tapping the heading closes the keyboard so it can't cover the button
     try tap("Welcome back")
     try tap("Sign in")
     try waitFor("Library, tab.*", timeout: 60)
+  }
+
+  /// Types `text` and checks it all arrived, starting over if it didn't. A slow
+  /// CI Mac can lose letters, and the sign-in then fails with "Incorrect email
+  /// or password". Only lengths are compared, since a password field reports
+  /// dots, and nothing here prints the text: the logs are public.
+  private func type(_ text: String, into field: XCUIElement, named name: String) throws {
+    var typed = 0
+    for _ in 1...3 {
+      field.tap()
+      _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
+      sleep(1)
+      if typed > 0 {
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed))
+      }
+      field.typeText(text)
+      sleep(1)
+      typed = (field.value as? String ?? "").count
+      if typed == text.count { return }
+    }
+    XCTFail("\(name): only \(typed) of \(text.count) letters arrived after 3 tries")
+    throw AuditError.missing("the text typed into \(name)")
   }
 
   private func auditSignedInScreens(theme: String) throws {
@@ -160,7 +179,7 @@ final class AccessibilityAuditTests: XCTestCase {
             // Without an element, Apple's longer description is the only
             // clue to what it found
             element: issue.element == nil
-              ? "(no element) \(issue.detailedDescription)"
+              ? "(no element) \(issue.detailedDescription) \(self.unreachableText())"
               : Self.describe(issue.element)
           )
         )
@@ -169,6 +188,55 @@ final class AccessibilityAuditTests: XCTestCase {
     } catch {
       XCTFail("\(screen): the audit couldn't run: \(error)")
     }
+  }
+
+  /// "Potentially inaccessible text" names no element: the audit read text in
+  /// a picture of the screen that isn't in the name of the element at that
+  /// spot. This does the same comparison and lists the words, with where they
+  /// are and what is there instead, so the log says what to fix.
+  private func unreachableText() -> String {
+    let screenshot = app.screenshot().image
+    guard let image = screenshot.cgImage else { return "" }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    do {
+      try VNImageRequestHandler(cgImage: image).perform([request])
+    } catch {
+      return "Couldn't read the screenshot: \(error)"
+    }
+
+    func plain(_ text: String) -> String {
+      text.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    let named = app.descendants(matching: .any).allElementsBoundByIndex
+      .map { (name: "\($0.label) \($0.value as? String ?? "")", frame: $0.frame) }
+      .filter { !plain($0.name).isEmpty }
+    let missing = (request.results ?? []).compactMap { result -> String? in
+      guard let text = result.topCandidates(1).first?.string else { return nil }
+      let words = plain(text)
+      // Vision measures from the bottom left, as a fraction of the picture
+      let box = result.boundingBox
+      let center = CGPoint(
+        x: box.midX * screenshot.size.width,
+        y: (1 - box.midY) * screenshot.size.height
+      )
+      let here = named.filter { $0.frame.contains(center) }
+      let isStatusBar = center.y < 54
+      if words.isEmpty || isStatusBar || here.contains(where: { plain($0.name).contains(words) }) {
+        return nil
+      }
+      // The smallest element at that spot is the one VoiceOver would read
+      let nearest = here.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+      return "\"\(text)\" at x\(Int(center.x)) y\(Int(center.y)), inside "
+        + (nearest.map { "\"\($0.name.prefix(120))\" \($0.frame)" } ?? "nothing named")
+    }
+    if missing.isEmpty {
+      let onScreen = named.filter { $0.frame.minY >= 54 }.prefix(40)
+        .map { "\"\($0.name.prefix(120))\" \($0.frame)" }
+      return "All the text read here is named. On screen: \(onScreen.joined(separator: "; "))"
+    }
+    return "Text not in the name of what's there: \(missing.joined(separator: "; "))"
   }
 
   /// Reports each distinct issue once, with every screen it appeared on, as
@@ -237,7 +305,11 @@ final class AccessibilityAuditTests: XCTestCase {
       if match.exists { return match }
       usleep(250_000)
     } while Date() < deadline
-    XCTFail("Couldn't find \"\(pattern)\" within \(Int(timeout))s")
+    // Says what was there instead (names only: a field's typed text is its
+    // value, which this leaves out)
+    let seen = app.descendants(matching: .any).allElementsBoundByIndex
+      .map(\.label).filter { !$0.isEmpty }.prefix(30).joined(separator: " / ")
+    XCTFail("Couldn't find \"\(pattern)\" within \(Int(timeout))s. On screen: \(seen)")
     throw AuditError.missing(pattern)
   }
 

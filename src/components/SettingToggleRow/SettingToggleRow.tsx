@@ -34,7 +34,7 @@ export const SettingToggleRow = ({
         accessibilityLabel={label}
         trackColor={{ false: colors.switchTrackOff, true: colors.primary }}
         // Without an explicit thumb color, Android tints it from the system
-        // theme, which put a green thumb on the blue track
+        // theme, which put a green thumb on the purple track
         thumbColor={colors.onPrimary}
         ios_backgroundColor={colors.switchTrackOff}
         testID='setting-toggle-switch'
