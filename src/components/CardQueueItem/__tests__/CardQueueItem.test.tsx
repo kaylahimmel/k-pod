@@ -250,7 +250,7 @@ describe('CardQueueItem', () => {
       );
     const { displayTitle, podcastTitle, formattedDuration } =
       createMockFormattedQueueItem();
-    const label = `${displayTitle}, ${podcastTitle}, ${formattedDuration}`;
+    const label = `${displayTitle}, ${podcastTitle} · ${formattedDuration}`;
 
     it('keeps the card itself from hiding the controls inside it', () => {
       const card = renderCard()

@@ -126,9 +126,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     try tap("Up Next, tab.*")
     try waitFor("Up Next")
-    let before = findings.count
     audit("Up Next (\(theme))")
-    if findings.count > before { auditWithCoverArtOffScreen(theme: theme) }
 
     try tap("Settings, tab.*")
     try waitFor("Dark Mode")
@@ -189,69 +187,6 @@ final class AccessibilityAuditTests: XCTestCase {
       }
     } catch {
       XCTFail("\(screen): the audit couldn't run: \(error)")
-    }
-  }
-
-  /// Narrows down an Up Next issue that names no element. Swiping a card open
-  /// slides its cover art off the left edge and leaves most of the rest, so an
-  /// issue that goes away came from the art (or the drag handle beside it).
-  /// Reported as one extra line, next to everything read and named on screen.
-  private func auditWithCoverArtOffScreen(theme: String) {
-    let art = app.descendants(matching: .any)
-      .matching(NSPredicate(format: "label ENDSWITH %@", " cover art"))
-    let rows = art.allElementsBoundByIndex.map { $0.frame.midY }
-    let read = everyText().joined(separator: "; ")
-    let names = app.descendants(matching: .any).allElementsBoundByIndex
-      .filter { !$0.label.isEmpty && $0.frame.minY >= 54 }.prefix(60)
-      .map { "\"\($0.label.prefix(120))\" \($0.frame)" }
-      .joined(separator: "; ")
-
-    let origin = app.coordinate(withNormalizedOffset: .zero)
-    func drag(_ y: CGFloat, from start: CGFloat, to end: CGFloat) {
-      origin.withOffset(CGVector(dx: start, dy: y))
-        .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: end, dy: y)))
-    }
-    rows.forEach { drag($0, from: 300, to: 60) }
-    sleep(1)
-
-    var issues: [String] = []
-    do {
-      try app.performAccessibilityAudit(for: .all) { issue in
-        issues.append("\(issue.compactDescription) \(Self.describe(issue.element))")
-        return true
-      }
-    } catch {
-      issues.append("the audit couldn't run: \(error)")
-    }
-    let opened = everyText().joined(separator: "; ")
-    rows.forEach { drag($0, from: 100, to: 340) }
-
-    findings.append(
-      Finding(
-        screen: "Up Next (\(theme))",
-        type: "clue",
-        summary: "with \(rows.count) card(s) swiped open, "
-          + (issues.isEmpty ? "no issues" : "still: \(issues.joined(separator: ", "))"),
-        element: "Read: \(read). Named: \(names). Read once open: \(opened)"
-          .replacingOccurrences(of: "\n", with: " ")
-      )
-    )
-  }
-
-  /// Every line of text in a picture of the screen, below the status bar.
-  private func everyText() -> [String] {
-    let screenshot = app.screenshot().image
-    guard let image = screenshot.cgImage else { return [] }
-    let request = VNRecognizeTextRequest()
-    request.usesLanguageCorrection = false
-    try? VNImageRequestHandler(cgImage: image).perform([request])
-    return (request.results ?? []).compactMap { result in
-      guard let text = result.topCandidates(1).first else { return nil }
-      let box = result.boundingBox
-      let left = Int(box.minX * screenshot.size.width)
-      let right = Int(box.maxX * screenshot.size.width)
-      let y = Int((1 - box.midY) * screenshot.size.height)
-      return y < 54 ? nil : "\"\(text.string)\" x\(left)-\(right) y\(y)"
     }
   }
 

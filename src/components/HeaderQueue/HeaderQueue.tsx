@@ -33,6 +33,9 @@ export const HeaderQueue = ({
             // The button draws about 34 points tall; this brings the tap
             // area to 44 without making the red pill any bigger
             hitSlop={{ top: 5, bottom: 5 }}
+            // Without a name, VoiceOver tries to read the icon too: ", Clear"
+            accessibilityRole='button'
+            accessibilityLabel='Clear queue'
           >
             <Ionicons name='trash-outline' size={16} color={colors.danger} />
             <Text style={styles.clearButtonText}>Clear</Text>

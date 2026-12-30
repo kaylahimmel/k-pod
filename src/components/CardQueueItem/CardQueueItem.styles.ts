@@ -80,11 +80,18 @@ export const createStyles = (colors: ThemeColors) =>
     queueItemInfoPlaying: {
       alignSelf: 'stretch',
       justifyContent: 'space-between',
+      // Runs under the play button to the card's edge, so "Now Playing" can
+      // line up with the button's right edge and still be inside this box
+      marginRight: -(ACTIONS_GAP + PLAY_BUTTON_SIZE),
     },
     queueItemTitle: {
       fontSize: 17,
       fontWeight: '500',
       color: colors.textPrimary,
+    },
+    // Keeps the title clear of the play button
+    queueItemTitlePlaying: {
+      paddingRight: ACTIONS_GAP + PLAY_BUTTON_SIZE,
     },
     queueItemMeta: {
       flexDirection: 'row',
@@ -111,9 +118,6 @@ export const createStyles = (colors: ThemeColors) =>
       // Pushes the label to the right end of the row
       marginLeft: 'auto',
       paddingLeft: 8,
-      // Lets the label reach past the info column into the play button's
-      // column, so its right edge lines up with the button's right edge
-      marginRight: -(ACTIONS_GAP + PLAY_BUTTON_SIZE),
     },
     queueItemActions: {
       paddingLeft: ACTIONS_GAP,

@@ -102,8 +102,8 @@ export const CardQueueItem = ({
 
   const episodeLabel = [
     item.displayTitle,
-    item.podcastTitle,
-    item.formattedDuration,
+    // Same dot as on screen: Apple's audit compares this with the drawn text
+    `${item.podcastTitle} · ${item.formattedDuration}`,
     item.isCurrentlyPlaying && item.positionLabel,
   ]
     .filter(Boolean)
@@ -195,7 +195,13 @@ export const CardQueueItem = ({
             ]}
             onAccessibilityAction={handleAccessibilityAction}
           >
-            <Text style={styles.queueItemTitle} numberOfLines={2}>
+            <Text
+              style={[
+                styles.queueItemTitle,
+                item.isCurrentlyPlaying && styles.queueItemTitlePlaying,
+              ]}
+              numberOfLines={2}
+            >
               {item.displayTitle}
             </Text>
             {/* Podcast name and duration share one line to keep cards short.
