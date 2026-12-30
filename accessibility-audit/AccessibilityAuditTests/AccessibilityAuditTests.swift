@@ -191,14 +191,15 @@ final class AccessibilityAuditTests: XCTestCase {
   }
 
   /// "Potentially inaccessible text" names no element: the audit read text in
-  /// a picture of the screen that no element's name contains. This does the
-  /// same comparison and lists the words, with where they are, so the log says
-  /// what to fix.
+  /// a picture of the screen that isn't in the name of the element at that
+  /// spot. This does the same comparison and lists the words, with where they
+  /// are and what is there instead, so the log says what to fix.
   private func unreachableText() -> String {
     let screenshot = app.screenshot().image
     guard let image = screenshot.cgImage else { return "" }
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
     do {
       try VNImageRequestHandler(cgImage: image).perform([request])
     } catch {
@@ -208,21 +209,34 @@ final class AccessibilityAuditTests: XCTestCase {
     func plain(_ text: String) -> String {
       text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
-    let names = plain(
-      app.descendants(matching: .any).allElementsBoundByIndex
-        .map { "\($0.label) \($0.value as? String ?? "")" }.joined()
-    )
+    let named = app.descendants(matching: .any).allElementsBoundByIndex
+      .map { (name: "\($0.label) \($0.value as? String ?? "")", frame: $0.frame) }
+      .filter { !plain($0.name).isEmpty }
     let missing = (request.results ?? []).compactMap { result -> String? in
       guard let text = result.topCandidates(1).first?.string else { return nil }
       let words = plain(text)
-      if words.isEmpty || names.contains(words) { return nil }
       // Vision measures from the bottom left, as a fraction of the picture
       let box = result.boundingBox
-      let x = Int(box.minX * screenshot.size.width)
-      let y = Int((1 - box.maxY) * screenshot.size.height)
-      return "\"\(text)\" at x\(x) y\(y)"
+      let center = CGPoint(
+        x: box.midX * screenshot.size.width,
+        y: (1 - box.midY) * screenshot.size.height
+      )
+      let here = named.filter { $0.frame.contains(center) }
+      let isStatusBar = center.y < 54
+      if words.isEmpty || isStatusBar || here.contains(where: { plain($0.name).contains(words) }) {
+        return nil
+      }
+      // The smallest element at that spot is the one VoiceOver would read
+      let nearest = here.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+      return "\"\(text)\" at x\(Int(center.x)) y\(Int(center.y)), inside "
+        + (nearest.map { "\"\($0.name.prefix(120))\" \($0.frame)" } ?? "nothing named")
     }
-    return "Text no element names: \(missing.isEmpty ? "none found" : missing.joined(separator: ", "))"
+    if missing.isEmpty {
+      let onScreen = named.filter { $0.frame.minY >= 54 }.prefix(40)
+        .map { "\"\($0.name.prefix(120))\" \($0.frame)" }
+      return "All the text read here is named. On screen: \(onScreen.joined(separator: "; "))"
+    }
+    return "Text not in the name of what's there: \(missing.joined(separator: "; "))"
   }
 
   /// Reports each distinct issue once, with every screen it appeared on, as
