@@ -75,25 +75,34 @@ final class AccessibilityAuditTests: XCTestCase {
       throw AuditError.missingCredentials
     }
 
-    let emailField = app.textFields["Email address"]
-    emailField.tap()
-    waitForKeyboard()
-    emailField.typeText(email)
-    let passwordField = app.secureTextFields["Password"]
-    passwordField.tap()
-    waitForKeyboard()
-    passwordField.typeText(password)
+    try type(email, into: app.textFields["Email address"], named: "Email address")
+    try type(password, into: app.secureTextFields["Password"], named: "Password")
     // Tapping the heading closes the keyboard so it can't cover the button
     try tap("Welcome back")
     try tap("Sign in")
     try waitFor("Library, tab.*", timeout: 60)
   }
 
-  /// Letters typed before the keyboard is up are lost on a slow Mac, and the
-  /// sign-in then fails with "Incorrect email or password"
-  private func waitForKeyboard() {
-    _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
-    sleep(1)
+  /// Types `text` and checks it all arrived, starting over if it didn't. A slow
+  /// CI Mac can lose letters, and the sign-in then fails with "Incorrect email
+  /// or password". Only lengths are compared, since a password field reports
+  /// dots, and nothing here prints the text: the logs are public.
+  private func type(_ text: String, into field: XCUIElement, named name: String) throws {
+    var typed = 0
+    for _ in 1...3 {
+      field.tap()
+      _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
+      sleep(1)
+      if typed > 0 {
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed))
+      }
+      field.typeText(text)
+      sleep(1)
+      typed = (field.value as? String ?? "").count
+      if typed == text.count { return }
+    }
+    XCTFail("\(name): only \(typed) of \(text.count) letters arrived after 3 tries")
+    throw AuditError.missing("the text typed into \(name)")
   }
 
   private func auditSignedInScreens(theme: String) throws {
