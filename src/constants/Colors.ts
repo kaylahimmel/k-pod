@@ -5,11 +5,11 @@
 // Every text pair meets WCAG 2.2 AA: 4.5:1 for text, 3:1 for icons and
 // control outlines. Colors.test.ts checks this, so run it after any change
 export interface ThemeColors {
-  // Blue for text, icons, tints and the "on" switch track
+  // The logo's purple, for text, icons, tints and the "on" switch track
   primary: string;
-  // Blue for filled buttons, under onPrimary text. Matches primary in light
-  // mode. In dark mode no single blue works for both: text on a dark card
-  // needs a bright blue, and white text on a button needs a dark one
+  // Purple for filled buttons, under onPrimary text. Matches primary in light
+  // mode. In dark mode no single purple works for both: text on a dark card
+  // needs a bright purple, and white text on a button needs a dark one
   primaryFill: string;
   background: string;
   cardBackground: string;
@@ -40,16 +40,17 @@ export interface ThemeColors {
 
 // Contrast notes are against background (#F2F2F7) / cardBackground (white)
 export const LIGHT_COLORS: ThemeColors = {
-  // 5.2:1 / 5.8:1, and 5.8:1 under white button text
-  primary: '#0062CC',
-  primaryFill: '#0062CC',
+  // Straight from the logo's gradient. 6.0:1 / 6.7:1, and 6.7:1 under white
+  // button text
+  primary: '#6E34D8',
+  primaryFill: '#6E34D8',
   background: '#F2F2F7',
   cardBackground: '#FFFFFF',
   textPrimary: '#1C1C1E',
   // 4.7:1 / 5.2:1
   textSecondary: '#6C6C70',
   border: '#E5E5EA',
-  // 3.5:1 against the primary fill
+  // 4.0:1 against the primary fill
   progressTrack: '#C7C7CC',
   // 3.3:1 against white
   switchTrackOff: '#8E8E93',
@@ -67,17 +68,19 @@ export const LIGHT_COLORS: ThemeColors = {
 // Starts from Apple's standard dark palette, adjusted for contrast. Notes are
 // against background (black) / cardBackground (#1C1C1E)
 export const DARK_COLORS: ThemeColors = {
-  // 5.8:1 / 4.7:1
-  primary: '#0A84FF',
-  // 5.4:1 under white button text, and 3.1:1 against cards
-  primaryFill: '#0066D6',
+  // The logo's purple, lightened (same hue). 7.0:1 / 5.6:1, and 3.0:1 under
+  // the switch's white thumb, so it can't go any lighter
+  primary: '#A97BFF',
+  // The logo's purple, a little brighter: the logo's own is 2.5:1 against
+  // cards. 5.5:1 under white button text, and 3.1:1 against cards
+  primaryFill: '#7C42E8',
   background: '#000000',
   cardBackground: '#1C1C1E',
   textPrimary: '#FFFFFF',
   // 12.5:1 / 10.1:1. Closer to white than Apple's #98989D, which read as dim
   textSecondary: '#C7C7CC',
   border: '#38383A',
-  // 3.1:1 against the primary fill
+  // 3.8:1 against the primary fill
   progressTrack: '#3A3A3C',
   // 3.1:1 against cardBackground: the darkest gray that still meets 3:1
   // (#757578 read as too bright next to the dark cards)

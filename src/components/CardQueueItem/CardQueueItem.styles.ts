@@ -2,6 +2,9 @@ import { StyleSheet } from 'react-native';
 import { ThemeColors } from '../../constants';
 
 export const PLAY_BUTTON_SIZE = 32;
+// How strongly the playing card is tinted with primary: hex opacity, 8%.
+// Colors.test.ts checks the card's text against the result
+export const PLAYING_CARD_TINT = '15';
 // Gap between the episode info and the play button
 const ACTIONS_GAP = 8;
 const CARD_PADDING = 10;
@@ -23,7 +26,6 @@ export const createStyles = (colors: ThemeColors) =>
       overflow: 'hidden',
     },
     queueItemPlaying: {
-      backgroundColor: colors.primary + '15',
       borderWidth: 1,
       borderColor: colors.primary,
     },
@@ -45,6 +47,9 @@ export const createStyles = (colors: ThemeColors) =>
     // The playing card stacks the play button over "Now Playing" on the right,
     // so it needs room for both even when the title fits on one line
     queueItemContentPlaying: {
+      // Tinted here, over the card's own color. As the card's background it
+      // sat on the page's gray, too dark for the gray text (4.1:1)
+      backgroundColor: colors.primary + PLAYING_CARD_TINT,
       minHeight: 74,
     },
     dragHandle: {

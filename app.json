@@ -124,6 +124,7 @@
       "expo-status-bar",
       "./plugins/withAndroidAsyncStorageSize",
       "./plugins/withAndroidAccentColor",
+      "./plugins/withIosAccentColor",
       "expo-build-properties",
       [
         "expo-splash-screen",

@@ -94,7 +94,7 @@ describe('SettingOptionSelector', () => {
       />,
     );
 
-    // Selected text is drawn on the blue fill; the rest stay normal text
+    // Selected text is drawn on the purple fill; the rest stay normal text
     expect(getByText('15s')).toHaveStyle({ color: LIGHT_COLORS.onPrimary });
     expect(getByText('10s')).toHaveStyle({ color: LIGHT_COLORS.textPrimary });
   });

@@ -949,7 +949,7 @@ export const usePlaybackActions = () => {
         );
         if (currentItemIndex === -1) return;
 
-        // Reorder queue: move the tapped item to position 0 (blue card)
+        // Reorder queue: move the tapped item to position 0 (purple card)
         // This places the previously playing item at position 1 (first white card)
         const newQueue = [...currentQueue];
         const [movedItem] = newQueue.splice(currentItemIndex, 1);
