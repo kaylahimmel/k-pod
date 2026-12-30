@@ -37,7 +37,7 @@ jobs:
       MAESTRO_VERSION: 2.14.0
       # Maestro's default wait for its iOS test driver to start is too short
       # on a busy CI Mac (milliseconds)
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       # EXPO_PUBLIC_* values are copied into the JavaScript bundle when Xcode
       # builds it, so they must be set for the build step
       # (Cognito sign-in and the sync API, printed by `pnpm cdk deploy` in backend/)
@@ -237,11 +237,13 @@ jobs:
               const parts = ["accessibilityText", "text", "resource-id", "value"]
                 .filter((key) => a[key])
                 .map((key) => `${key}=${JSON.stringify(a[key])}`);
-              if (parts.length) console.log(parts.join("  "));
+              // GitHub masks the test email only when complete, so a
+              // half-typed one would show in this public log
+              if (parts.length) console.log(parts.join("  ").replace(/[^\s"]*@[^\s"]*/g, "<email>"));
               (node.children || []).forEach(walk);
             };
             walk(JSON.parse(require("fs").readFileSync("hierarchy.json", "utf8")));
-          ' || cat hierarchy.json
+          ' || echo "Couldn't read the screen"
 
       # Only the screenshots: Maestro's logs list the text each step typed,
       # which includes the test user's password, and artifacts of a public

@@ -77,14 +77,23 @@ final class AccessibilityAuditTests: XCTestCase {
 
     let emailField = app.textFields["Email address"]
     emailField.tap()
+    waitForKeyboard()
     emailField.typeText(email)
     let passwordField = app.secureTextFields["Password"]
     passwordField.tap()
+    waitForKeyboard()
     passwordField.typeText(password)
     // Tapping the heading closes the keyboard so it can't cover the button
     try tap("Welcome back")
     try tap("Sign in")
     try waitFor("Library, tab.*", timeout: 60)
+  }
+
+  /// Letters typed before the keyboard is up are lost on a slow Mac, and the
+  /// sign-in then fails with "Incorrect email or password"
+  private func waitForKeyboard() {
+    _ = app.keyboards.firstMatch.waitForExistence(timeout: 15)
+    sleep(1)
   }
 
   private func auditSignedInScreens(theme: String) throws {
@@ -273,7 +282,11 @@ final class AccessibilityAuditTests: XCTestCase {
       if match.exists { return match }
       usleep(250_000)
     } while Date() < deadline
-    XCTFail("Couldn't find \"\(pattern)\" within \(Int(timeout))s")
+    // Says what was there instead (names only: a field's typed text is its
+    // value, which this leaves out)
+    let seen = app.descendants(matching: .any).allElementsBoundByIndex
+      .map(\.label).filter { !$0.isEmpty }.prefix(30).joined(separator: " / ")
+    XCTFail("Couldn't find \"\(pattern)\" within \(Int(timeout))s. On screen: \(seen)")
     throw AuditError.missing(pattern)
   }
 
